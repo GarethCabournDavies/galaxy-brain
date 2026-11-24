@@ -25,3 +25,5 @@ button:disabled { opacity: 0.4; }
 .timer { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--accent); width: 0; }
 select { font: inherit; font-size: clamp(18px, 3vw, 28px); padding: 0.4em; border-radius: 12px;
   background: var(--panel); color: var(--ink); border: 2px solid var(--muted); }
+.logos { display: flex; align-items: center; gap: 14px; margin-left: auto; }
+.logos img { height: clamp(32px, 6vh, 56px); width: auto; }

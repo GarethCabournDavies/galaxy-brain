@@ -27,7 +27,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import synth
-from .classes import CLASSES
+from .classes import CLASSES, GALAXY_CLASSES, decide
 from .model import LAYER_NAMES
 from .preprocess import decode_data_url, to_input
 
@@ -61,7 +61,7 @@ class Classifier:
             "dense": norm(dense[0]),
             "probs": np.round(probs, 4).tolist(),
             "classes": self.meta["classes"],
-            "prediction": self.meta["classes"][int(probs.argmax())],
+            "prediction": decide(probs.tolist(), self.meta["classes"]),
         }
 
 
@@ -131,10 +131,25 @@ def create_app(model_dir, collect_dir=None, visitor_log=None):
     def meta():
         return clf.meta
 
+    @app.get("/api/galaxy-images")
+    def galaxy_images():
+        """List real galaxy photos per class with their credit lines."""
+        root = WEB / "assets" / "galaxies"
+        credits_path = root / "credits.json"
+        credits = json.loads(credits_path.read_text()) if credits_path.exists() else {}
+        out = {}
+        for path in sorted(root.glob("*/*.jpg")):
+            rel = f"{path.parent.name}/{path.name}"
+            out.setdefault(path.parent.name, []).append({
+                "url": f"/static/assets/galaxies/{rel}",
+                "credit": credits.get(rel, {}).get("credit", ""),
+            })
+        return out
+
     @app.get("/api/demo")
     def demo():
         """Classify a random synthetic sketch, for the display's attract mode."""
-        label = CLASSES[rng.integers(len(CLASSES))]
+        label = GALAXY_CLASSES[rng.integers(len(GALAXY_CLASSES))]
         return clf(to_input(synth.render(label, rng)))
 
     @app.websocket("/ws")

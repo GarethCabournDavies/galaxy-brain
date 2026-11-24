@@ -1,0 +1,74 @@
+{
+ "elliptical/-673251104534903994.jpg": {
+  "class": "elliptical",
+  "object_id": -673251104534903994,
+  "ra": 67.32511,
+  "dec": -53.490399,
+  "zoobot_confidence": 0.962,
+  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
+ },
+ "elliptical/-570507820567785799.jpg": {
+  "class": "elliptical",
+  "object_id": -570507820567785799,
+  "ra": 57.050782,
+  "dec": -56.77858,
+  "zoobot_confidence": 0.962,
+  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
+ },
+ "elliptical/-496229219416415976.jpg": {
+  "class": "elliptical",
+  "object_id": -496229219416415976,
+  "ra": 49.622922,
+  "dec": -41.641598,
+  "zoobot_confidence": 0.962,
+  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
+ },
+ "spiral/1986739131693661255.jpg": {
+  "class": "spiral",
+  "object_id": 1986739131693661255,
+  "ra": 198.673913,
+  "dec": 69.366126,
+  "zoobot_confidence": 0.99,
+  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
+ },
+ "spiral/-157767372518324600.jpg": {
+  "class": "spiral",
+  "object_id": -157767372518324600,
+  "ra": 15.776737,
+  "dec": -51.83246,
+  "zoobot_confidence": 0.99,
+  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
+ },
+ "spiral/-788217474527277057.jpg": {
+  "class": "spiral",
+  "object_id": -788217474527277057,
+  "ra": 78.821747,
+  "dec": -52.727706,
+  "zoobot_confidence": 0.99,
+  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
+ },
+ "edge_on/-431507994515316144.jpg": {
+  "class": "edge_on",
+  "object_id": -431507994515316144,
+  "ra": 43.150799,
+  "dec": -51.531614,
+  "zoobot_confidence": 0.989,
+  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
+ },
+ "edge_on/2649585306577486300.jpg": {
+  "class": "edge_on",
+  "object_id": 2649585306577486300,
+  "ra": 264.958531,
+  "dec": 57.74863,
+  "zoobot_confidence": 0.989,
+  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
+ },
+ "edge_on/-649974390503669343.jpg": {
+  "class": "edge_on",
+  "object_id": -649974390503669343,
+  "ra": 64.997439,
+  "dec": -50.366934,
+  "zoobot_confidence": 0.989,
+  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
+ }
+}

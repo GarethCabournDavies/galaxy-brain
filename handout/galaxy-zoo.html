@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Galaxy Brain: from Galaxy Zoo to Euclid</title>
+<!-- One A4 page. -->
+<style>
+  @page { size: A4; margin: 11mm 13mm; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1a1c33; max-width: 182mm; margin: 0 auto; line-height: 1.38; font-size: 10pt; }
+  h1 { color: #b8560f; font-size: 22pt; margin: 0 0 2mm; }
+  h2 { color: #3b2a7a; font-size: 12.5pt; margin: 3.5mm 0 1mm; }
+  .lede { font-size: 12pt; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .box { background: #f3f1fb; border-radius: 3mm; padding: 3mm 4mm; }
+  .flow { display: flex; gap: 2mm; align-items: center; justify-content: space-between; margin: 3mm 0; font-size: 9.5pt; text-align: center; }
+  .flow div { background: #fff4e6; border: 0.4mm solid #fcb045; border-radius: 3mm; padding: 2mm; flex: 1; }
+  .flow span { color: #b8560f; font-weight: 800; }
+  .logos { display: flex; gap: 8mm; align-items: center; margin-top: 4mm; }
+  .logos img { height: 12mm; }
+  small { color: #555; }
+</style>
+</head>
+<body>
+<h1>From Galaxy Zoo to Euclid</h1>
+<p class="lede">The neural network on our big screen works the same way as the ones
+astronomers use for real. The real ones learned from millions of people classifying galaxies on
+<b>Galaxy Zoo</b>.</p>
+
+<h2>Galaxy Zoo: galaxies sorted by the public</h2>
+<p>Telescopes photograph far more galaxies than astronomers could ever look at themselves. In 2007
+Galaxy Zoo asked the public to help, by answering simple questions about each picture: is it smooth
+or does it have a disk? Can you see spiral arms? Is there a bar? Hundreds of thousands of volunteers
+have since classified millions of galaxies, and their votes have led to hundreds of scientific
+papers. Galaxy Zoo started the <b>Zooniverse</b>, now the world's largest platform for
+people-powered research.</p>
+
+<h2>Teaching a computer to see like a volunteer</h2>
+<p>Volunteer votes make perfect training data for a neural network. <b>Zoobot</b> is a network trained
+on Galaxy Zoo classifications. It learns to give the same answers volunteers would, for galaxies
+no human has looked at yet.</p>
+<div class="flow">
+  <div>Volunteers classify galaxies on Galaxy Zoo</div><span>→</span>
+  <div>Votes train the Zoobot neural network</div><span>→</span>
+  <div>Zoobot classifies millions of Euclid galaxies</div><span>→</span>
+  <div>Tricky ones go back to volunteers</div>
+</div>
+<div class="box"><b>Just like Galaxy Brain:</b> our exhibit's network also learns from labelled drawings,
+lights up different neurons for different shapes, and says how sure it is. When it isn't sure,
+it says “???”, just as Zoobot hands its uncertain galaxies back to human volunteers.</div>
+
+<h2>Euclid: mapping the dark Universe</h2>
+<p>Euclid is a European Space Agency telescope launched in 2023. It is photographing a third of the
+sky to map billions of galaxies and study dark matter and dark energy. Its first major data
+release, <b>DR1</b>, came out in November 2026. Every DR1 galaxy comes with Zoobot shape
+measurements, and that is how we chose the real Euclid galaxies shown on our screen.
+Volunteers are still classifying Euclid images on <b>Galaxy Zoo: Euclid</b>, where you can join in
+yourself.</p>
+
+<h2>Portsmouth's part in the story</h2>
+<div class="cols">
+  <div>
+    <p><b>Galaxy Zoo:</b> researchers at the University of Portsmouth's <b>Institute of Cosmology and
+    Gravitation (ICG)</b> were part of Galaxy Zoo from the start. They co-authored its first
+    science papers, and ICG's Karen Masters became one of its project scientists.</p>
+  </div>
+  <div>
+    <p><b>Euclid:</b> the ICG is part of the Euclid Consortium, a team of more than 2,000 scientists
+    across around 300 institutes. Portsmouth researchers also helped citizen scientists search Euclid
+    images for gravitational lenses: galaxies whose gravity bends the light of others behind them.</p>
+  </div>
+</div>
+
+<div class="box" style="margin-top:4mm"><b>Try it for real:</b> go to <b>galaxyzoo.org</b> and classify
+real Euclid galaxies. Your answers help train the next Zoobot.</div>
+
+<div class="logos">
+  <img src="../src/galaxy_brain/web/assets/logos/euclid.png" alt="Euclid" onerror="this.remove()">
+  <img src="../src/galaxy_brain/web/assets/logos/zooniverse.png" alt="Zooniverse" onerror="this.remove()">
+  <img src="../src/galaxy_brain/web/assets/logos/uop.png" alt="University of Portsmouth" onerror="this.remove()">
+</div>
+<p><small>Euclid images: ESA/Euclid/Euclid Consortium/NASA. Zoobot: Walmsley et al.; morphology for Euclid described in
+“Euclid preparation XLIII”.</small></p>
+</body>
+</html>

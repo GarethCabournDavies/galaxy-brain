@@ -1,7 +1,9 @@
-Optional verdict-card photos, one per class, named after the class:
+Real galaxy photos for the verdict card, one folder per galaxy class:
 
-    elliptical.jpg  spiral.jpg  barred_spiral.jpg  edge_on.jpg  ring.jpg  irregular.jpg
+    elliptical/  spiral/  edge_on/  ring/
 
-Any missing image is simply left off the card. ESA/Hubble and NOIRLab images
-are released under CC BY 4.0; keep the credit line from the source page in
-CREDITS.md in this folder.
+`scripts/fetch_euclid.py` fills these from Euclid DR1 and records each
+image's object ID, position, Zoobot confidence and credit in `credits.json`.
+The display picks a random image from the predicted class's folder; a class
+with no images just shows text. Euclid images are credited
+"ESA/Euclid/Euclid Consortium/NASA".

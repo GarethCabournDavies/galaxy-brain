@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Galaxy Brain: galaxy cards</title>
+<!-- Print on A4, double-sided off; cut along the dashed lines into four A6 cards per sheet. -->
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #f4f1ff; background: #fff; }
+  .sheet { width: 210mm; height: 297mm; display: grid; grid-template: 1fr 1fr / 1fr 1fr; page-break-after: always; }
+  .card { border: 0.3mm dashed #999; background: radial-gradient(circle at 30% 20%, #1b2050, #05060f 75%);
+    padding: 8mm; display: flex; flex-direction: column; gap: 3mm; overflow: hidden; }
+  h1 { margin: 0; font-size: 20pt; color: #fcb045; }
+  h2 { margin: 0; font-size: 11pt; color: #c9c6ee; font-weight: 600; }
+  .art { display: flex; gap: 4mm; align-items: center; }
+  .art svg { width: 42mm; height: 42mm; background: #0d1024; border-radius: 4mm; flex: none; }
+  .art img { width: 42mm; height: 42mm; object-fit: cover; border-radius: 4mm; flex: none; }
+  .art figure { margin: 0; text-align: center; font-size: 7pt; color: #8a8fb8; }
+  ol { margin: 0; padding-left: 5mm; font-size: 11pt; line-height: 1.35; }
+  .fact { font-size: 10pt; line-height: 1.35; color: #e6e3ff; margin: 0; }
+  .credit { margin-top: auto; font-size: 6.5pt; color: #8a8fb8; }
+  .intro p { font-size: 12pt; line-height: 1.45; margin: 0; }
+  .intro .big { font-size: 28pt; font-weight: 800; color: #fcb045; line-height: 1.1; }
+  svg path, svg ellipse, svg circle, svg line { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  svg .dot { fill: #fff; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <section class="card intro">
+    <div class="big">Galaxy Brain</div>
+    <h2>Draw a galaxy. Watch a brain think.</h2>
+    <p>Pick a card and draw that galaxy on the touchscreen with your finger.</p>
+    <p>On the big screen, a neural network (a computer program built from thousands of
+      simple artificial “neurons”) looks at your drawing. Watch its neurons light up as it
+      spots curves and shapes, then see which galaxy it thinks you drew and how sure it is.</p>
+    <p>Astronomers use networks like this to sort millions of real galaxies photographed by
+      the Euclid space telescope.</p>
+    <p class="credit">Galaxy photos: ESA/Euclid/Euclid Consortium/NASA, Euclid DR1. Galaxies chosen using Zoobot, trained on Galaxy Zoo volunteers' classifications.</p>
+  </section>
+
+  <section class="card">
+    <h1>Elliptical galaxy</h1>
+    <div class="art">
+      <svg viewBox="0 0 100 100"><ellipse cx="50" cy="50" rx="40" ry="28"/><ellipse cx="50" cy="50" rx="22" ry="15"/></svg>
+      <figure><img src="../src/galaxy_brain/web/assets/galaxies/elliptical/-496229219416415976.jpg" alt="Elliptical galaxy seen by Euclid"><figcaption>Seen by Euclid</figcaption></figure>
+    </div>
+    <ol><li>Draw a big smooth oval.</li><li>Add a smaller oval inside if you like.</li><li>No arms, no spikes!</li></ol>
+    <p class="fact">Ellipticals are smooth balls of old, red stars that have mostly stopped making new ones. The giant elliptical M87 holds the first black hole ever photographed.</p>
+  </section>
+
+  <section class="card">
+    <h1>Spiral galaxy</h1>
+    <div class="art">
+      <svg viewBox="0 0 100 100"><circle class="dot" cx="50" cy="50" r="6"/><path d="M50 50 C 60 30, 85 35, 85 55 C 85 75, 65 88, 45 85"/><path d="M50 50 C 40 70, 15 65, 15 45 C 15 25, 35 12, 55 15"/></svg>
+      <figure><img src="../src/galaxy_brain/web/assets/galaxies/spiral/-157767372518324600.jpg" alt="Spiral galaxy seen by Euclid"><figcaption>Seen by Euclid</figcaption></figure>
+    </div>
+    <ol><li>Draw a small blob in the middle.</li><li>Swirl two or more curved arms out from it.</li><li>Keep the arms open so they don't touch.</li></ol>
+    <p class="fact">Spiral arms are where new stars are born. Our own Milky Way is a spiral, with a bar of stars across its middle.</p>
+  </section>
+
+  <section class="card">
+    <h1>Edge-on galaxy</h1>
+    <div class="art">
+      <svg viewBox="0 0 100 100"><ellipse cx="50" cy="50" rx="44" ry="6"/><ellipse cx="50" cy="50" rx="13" ry="11"/></svg>
+      <figure><img src="../src/galaxy_brain/web/assets/galaxies/edge_on/-431507994515316144.jpg" alt="Edge-on disk galaxy seen by Euclid"><figcaption>Seen by Euclid</figcaption></figure>
+    </div>
+    <ol><li>Draw a long, thin, flat oval.</li><li>Add a small round bulge in the middle.</li><li>Make it much longer than it is tall.</li></ol>
+    <p class="fact">This is a spiral galaxy seen from the side, like looking at a dinner plate edge-on. The Sombrero Galaxy is a famous example.</p>
+  </section>
+</div>
+
+<div class="sheet">
+  <section class="card">
+    <h1>Ring galaxy</h1>
+    <div class="art">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38"/><circle class="dot" cx="50" cy="50" r="7"/></svg>
+    </div>
+    <ol><li>Draw a big circle.</li><li>Put a dot right in the middle.</li><li>Leave an empty gap between them.</li></ol>
+    <p class="fact">Some rings form when a small galaxy plunges straight through a bigger one, sending a ripple of new stars outwards like a stone dropped in a pond.</p>
+  </section>
+</div>
+</body>
+</html>

@@ -44,7 +44,7 @@ def test_demo_and_collect(client, tmp_path):
     assert client.get("/api/demo").json()["prediction"] in client.get("/api/meta").json()["classes"]
     r = client.post("/api/collect", json={"label": "ring", "image": data_url()})
     assert r.json() == {"saved": True, "count": 1}
-    assert client.post("/api/collect", json={"label": "cat", "image": data_url()}).status_code == 400
+    assert client.post("/api/collect", json={"label": "dog", "image": data_url()}).status_code == 400
 
 
 def test_pages_served(client):

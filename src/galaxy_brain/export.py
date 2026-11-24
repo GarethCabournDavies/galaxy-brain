@@ -9,7 +9,7 @@ from pathlib import Path
 
 import torch
 
-from .classes import CLASSES, INFO
+from .classes import CLASSES, HIDDEN_CLASSES, INFO, OTHER, THRESHOLD
 from .model import LAYER_NAMES
 
 log = logging.getLogger(__name__)
@@ -41,7 +41,7 @@ def export(model, out_dir, extra=None):
     for c in range(w.shape[0]):
         for j in w[c].argsort(descending=True)[:EDGES_PER_OUTPUT].tolist():
             edges.append([j, c, round(float(w[c, j]), 4)])
-    meta = {"classes": CLASSES, "info": INFO, "dense_to_output_edges": edges, **(extra or {})}
+    meta = {"classes": CLASSES, "hidden": HIDDEN_CLASSES, "other": OTHER, "threshold": THRESHOLD, "info": INFO, "dense_to_output_edges": edges, **(extra or {})}
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=1))
     log.info("exported %s and meta.json", onnx_path)
     return onnx_path

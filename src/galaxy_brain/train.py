@@ -8,6 +8,7 @@ Usage: galaxy-brain-train [--epochs N] [--synthetic-per-class N] [--out model/]
 """
 import argparse
 import logging
+import math
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +18,7 @@ from torch import nn
 
 from . import synth
 from .classes import CLASSES
+from .synth import MAX_TILT
 from .model import GalaxyBrain
 from .preprocess import to_grey, to_input
 
@@ -24,12 +26,16 @@ log = logging.getLogger("galaxy_brain.train")
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def augment(img, rng):
-    """Random rotation, flip, scale and stroke thickness for a greyscale drawing."""
+def augment(img, rng, label=None):
+    """Random rotation, flip, scale and stroke thickness for a greyscale drawing.
+
+    Galaxies are rotated freely; upright classes (cats) only get small tilts.
+    """
     img = img.convert("L")
     if rng.random() < 0.5:
         img = img.transpose(Image.FLIP_LEFT_RIGHT)
-    img = img.rotate(rng.uniform(0, 360), resample=Image.BILINEAR, expand=True)
+    tilt = math.degrees(MAX_TILT.get(label, math.pi))
+    img = img.rotate(rng.uniform(-tilt, tilt), resample=Image.BILINEAR, expand=True)
     w, h = img.size
     sx, sy = rng.uniform(0.8, 1.2, 2)
     img = img.resize((max(8, int(w * sx)), max(8, int(h * sy))), Image.BILINEAR)
@@ -57,7 +63,7 @@ def make_dataset(rng, n_synth, collected, copies):
             ys.append(idx)
     for img, idx in collected:
         for _ in range(copies):
-            xs.append(to_input(augment(img, rng)))
+            xs.append(to_input(augment(img, rng, CLASSES[idx])))
             ys.append(idx)
     x = torch.tensor(np.stack(xs))[:, None]
     return x, torch.tensor(ys)

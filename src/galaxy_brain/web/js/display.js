@@ -110,7 +110,8 @@ function drawRun(now) {
   // Header
   text("Galaxy Brain", 60, 70, 64, "#fcb045", "left", 800);
   text(phase >= 0 ? PHASES[phase][0] : "✨ Decision!", 60, 135, 36, "#c9c6ee", "left", 600);
-  if (r.demo) text("Demo · draw your own galaxy on the touchscreen!", W - 60, 70, 30, "#b14aed", "right");
+  if (r.demo) text("Demo · draw your own galaxy on the touchscreen!", W - 60, 135, 30, "#b14aed", "right");
+  drawLogos(W - 60, 40, 70);
 
   // Layer labels
   const labels = [[L.input.x + L.input.s / 2, "Your drawing"], [L.conv1.x + 129, "Edge spotters"],
@@ -176,11 +177,17 @@ function drawRun(now) {
 
   // Output neurons with probability bars
   const best = r.probs.indexOf(Math.max(...r.probs));
+  const hidden = meta.hidden || [];
   r.probs.forEach((pr, i) => {
     const [x, y] = oPos[i], v = pr * grow, win = i === best && p[4] >= 1;
+    // The secret class stays "???" until the verdict, and is only named when it wins outright.
+    let label = meta.info[r.classes[i]].name.replace(" galaxy", "");
+    if (hidden.includes(r.classes[i])) {
+      label = !win ? "???" : r.prediction === r.classes[i] ? `${label}!` : meta.info[meta.other].name;
+    }
     ctx.fillStyle = rgb(v); ctx.strokeStyle = win ? "#fcb045" : "rgba(160,165,220,0.6)"; ctx.lineWidth = win ? 4 : 2;
     ctx.beginPath(); ctx.arc(x, y, L.out.r, 0, 7); ctx.fill(); ctx.stroke();
-    text(meta.info[r.classes[i]].name.replace(" galaxy", ""), x + 40, y - 18, 26, win ? "#fcb045" : "#e6e3ff", "left", 600);
+    text(label, x + 40, y - 18, 26, win ? "#fcb045" : "#e6e3ff", "left", 600);
     ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(x + 40, y + 4, 280, 14);
     ctx.fillStyle = rgb(0.35 + 0.65 * pr); ctx.fillRect(x + 40, y + 4, 280 * v, 14);
     text(`${Math.round(100 * v)}%`, x + 335, y + 11, 22, "#c9c6ee");
@@ -190,13 +197,22 @@ function drawRun(now) {
   return verdictT > VERDICT_MS;
 }
 
+function pickImage(name, r) {
+  // Choose once per run so the picture doesn't flicker between frames.
+  const list = galaxyImages[name] || [];
+  if (!list.length) return null;
+  if (r.imageIndex === undefined) r.imageIndex = Math.floor(Math.random() * list.length);
+  return list[r.imageIndex % list.length];
+}
+
 function drawVerdict(r, best, a) {
-  const name = r.classes[best], info = meta.info[name], conf = r.probs[best];
+  const name = r.prediction, info = meta.info[name], conf = r.probs[best];
+  const surprise = (meta.hidden || []).includes(name) || name === meta.other;
   const x = 470, y = 330, w = 900, h = 420;
   ctx.globalAlpha = a;
   ctx.fillStyle = "rgba(13,16,36,0.94)"; ctx.strokeStyle = "#fcb045"; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 28); ctx.fill(); ctx.stroke();
-  const img = galaxyImages[name];
+  const img = pickImage(name, r);
   const tx = img ? x + 340 : x + 50;
   if (img) {
     ctx.save(); ctx.beginPath(); ctx.roundRect(x + 30, y + 30, 280, h - 60, 18); ctx.clip();
@@ -204,11 +220,15 @@ function drawVerdict(r, best, a) {
     ctx.drawImage(img, x + 170 - (img.width * s) / 2, y + h / 2 - (img.height * s) / 2, img.width * s, img.height * s);
     ctx.restore();
   }
-  const lead = conf >= 0.75 ? "I'm pretty sure that's a…" : conf >= 0.5 ? "I think that's a…" : "Hmm, tricky! Maybe a…";
+  const lead = name === meta.other ? "Hmm, that doesn't look like any galaxy I know…"
+    : surprise ? "Wait a minute… that's not a galaxy!"
+    : conf >= 0.75 ? "I'm pretty sure that's a…" : conf >= 0.5 ? "I think that's a…" : "Hmm, tricky! Maybe a…";
   text(lead, tx, y + 60, 32, "#c9c6ee", "left", 500);
-  text(info.name, tx, y + 125, 56, "#fcb045", "left", 800);
-  text(`${Math.round(100 * conf)}% sure`, tx, y + 190, 40);
-  wrap(`Like ${info.example}. ${info.fact}`, tx, y + 260, w - (tx - x) - 40, 28);
+  text(name === meta.other ? "???" : surprise ? `It's a ${info.name.toLowerCase()}! 🐱` : info.name,
+    tx, y + 125, 56, "#fcb045", "left", 800);
+  if (name !== meta.other) text(`${Math.round(100 * conf)}% sure`, tx, y + 190, 40);
+  wrap(surprise ? info.fact : `Like ${info.example}. ${info.fact}`, tx, y + 260, w - (tx - x) - 40, 28);
+  if (img && img.credit) text(img.credit, x + 170, y + h - 14, 15, "#8a8fb8", "center", 500);
   ctx.globalAlpha = 1;
 }
 function wrap(str, x, y, maxW, size) {
@@ -221,7 +241,25 @@ function wrap(str, x, y, maxW, size) {
   text(line, x, y, size, "#e6e3ff", "left", 500);
 }
 
+// Partner logos, right-aligned in a row; any file that is missing is skipped.
+const LOGOS = ["euclid", "zooniverse", "uop"].map((name) => {
+  const img = new Image();
+  img.src = `/static/assets/logos/${name}.png`;
+  return img;
+});
+function drawLogos(right, top, height) {
+  let x = right;
+  for (const img of [...LOGOS].reverse()) {
+    if (!img.complete || !img.naturalWidth) continue;
+    const w = (img.naturalWidth / img.naturalHeight) * height;
+    x -= w;
+    ctx.drawImage(img, x, top, w, height);
+    x -= 30;
+  }
+}
+
 function drawIdle(now) {
+  drawLogos(W / 2 + 170, H - 200, 110);
   text("Galaxy Brain", W / 2, H / 2 - 80, 120, "#fcb045", "center", 800);
   text("Draw a galaxy on the touchscreen and watch a neural network think!", W / 2, H / 2 + 40, 40, "#c9c6ee", "center", 500);
 }
@@ -255,9 +293,14 @@ const link = connect("display", (msg) => {
 });
 
 meta = await (await fetch("/api/meta")).json();
-for (const c of meta.classes) {
-  const img = new Image();
-  img.onload = () => (galaxyImages[c] = img);
-  img.src = `/static/assets/galaxies/${c}.jpg`;
+// Real Euclid images per class (see scripts/fetch_euclid.py); a class with none just shows text.
+const listing = await (await fetch("/api/galaxy-images")).json();
+for (const [c, entries] of Object.entries(listing)) {
+  galaxyImages[c] = [];
+  for (const e of entries) {
+    const img = new Image();
+    img.onload = () => galaxyImages[c].push(Object.assign(img, { credit: e.credit }));
+    img.src = e.url;
+  }
 }
 requestAnimationFrame(loop);

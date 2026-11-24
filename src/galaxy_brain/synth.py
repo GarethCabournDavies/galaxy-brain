@@ -14,8 +14,19 @@ from .classes import CLASSES
 CANVAS = 160
 
 
+def _densify(pts, n=40):
+    """Resample a polyline to n points so short strokes get smooth tremor too."""
+    seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
+    if seg[-1] == 0:
+        return np.repeat(pts[:1], n, 0)
+    t = np.linspace(0, seg[-1], n)
+    return np.stack([np.interp(t, seg, pts[:, i]) for i in (0, 1)], 1)
+
+
 def _wobble(pts, rng, amount=0.015):
     """Add smooth hand-tremor noise to a polyline in unit coordinates."""
+    if len(pts) < 20:
+        pts = _densify(pts)
     n = len(pts)
     noise = rng.normal(0, amount, (n, 2))
     k = np.ones(5) / 5
@@ -54,6 +65,8 @@ def elliptical(rng):
 
 
 def spiral(rng):
+    if rng.random() < 0.3:  # barred spirals count as spirals for the exhibit
+        return barred_spiral(rng)
     n_arms = rng.choice([2, 2, 2, 3, 4])
     sign = rng.choice([-1, 1])
     turns = rng.uniform(0.45, 1.0)
@@ -105,7 +118,12 @@ def _lumpy(rng, r, cx=0.0, cy=0.0, wiggle=0.35):
     return np.stack([cx + rr * np.cos(t), cy + rr * rng.uniform(0.5, 1) * np.sin(t)], 1)
 
 
-def irregular(rng):
+def other(rng):
+    """Not one of the galaxy shapes: lumpy blobs, clumps and random scribbles."""
+    if rng.random() < 0.3:
+        pts = np.cumsum(rng.normal(0, 0.08, (80, 2)), 0)
+        k = np.ones(5) / 5
+        return [np.stack([np.convolve(pts[:, i] - pts[:, i].mean(), k, "valid") for i in (0, 1)], 1)]
     strokes = [_lumpy(rng, rng.uniform(0.3, 0.45), wiggle=rng.uniform(0.6, 1.2))]
     for _ in range(rng.integers(1, 5)):  # star-forming clumps and loose scribbles
         c = rng.uniform(-0.3, 0.3, 2)
@@ -118,15 +136,40 @@ def irregular(rng):
     return strokes
 
 
+def cat(rng):
+    """Cartoon cat face: round head, pointy ears, eyes, nose and whiskers."""
+    w, h = 0.36, 0.36 * rng.uniform(0.8, 1.0)
+    strokes = [_ellipse(rng, w, h)]
+    ear_h = rng.uniform(0.15, 0.25)
+    for side in (-1, 1):
+        x0 = side * w * 0.85
+        strokes.append(np.array([[x0, -h * 0.5], [side * w * 0.7, -h - ear_h], [side * w * 0.2, -h * 0.95]]))
+        ex = side * w * 0.4
+        if rng.random() < 0.5:
+            strokes.append(_ellipse(rng, 0.04, 0.05, ex, -h * 0.15, n=20))
+        else:
+            strokes.append(np.array([[ex - 0.01, -h * 0.15], [ex + 0.01, -h * 0.15]]))
+        for k in range(rng.integers(2, 4)):  # whiskers
+            y = h * (0.2 + 0.12 * k)
+            strokes.append(np.array([[side * w * 0.25, h * 0.25], [side * w * 1.3, y + rng.normal(0, 0.03)]]))
+    strokes.append(_ellipse(rng, 0.04, 0.03, 0, h * 0.2, n=16))  # nose
+    if rng.random() < 0.6:  # "w" mouth
+        strokes.append(np.array([[-0.1, h * 0.35], [-0.05, h * 0.45], [0, h * 0.35], [0.05, h * 0.45], [0.1, h * 0.35]]))
+    return strokes
+
+
 GENERATORS = {name: globals()[name] for name in CLASSES}
+# Cats are drawn upright, so only small tilts; galaxies can point any way.
+MAX_TILT = {"cat": math.radians(25)}
 
 
 def render(label, rng, size=CANVAS):
     """Draw one synthetic sketch of ``label`` as a greyscale PIL image (ink = white)."""
     strokes = GENERATORS[label](rng)
-    angle = rng.uniform(0, 2 * math.pi)
+    tilt = MAX_TILT.get(label, math.pi)
+    angle = rng.uniform(-tilt, tilt)
     rot = np.array([[math.cos(angle), -math.sin(angle)], [math.sin(angle), math.cos(angle)]])
-    flip = np.diag([1, -1]) if rng.random() < 0.5 else np.eye(2)
+    flip = np.diag([1, -1]) if label not in MAX_TILT and rng.random() < 0.5 else np.eye(2)
     scale = rng.uniform(0.55, 0.9) * size
     offset = size / 2 + rng.uniform(-0.1, 0.1, 2) * size
     width = int(rng.integers(3, 9))
