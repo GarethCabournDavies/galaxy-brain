@@ -43,7 +43,11 @@ def test_submit_reaches_display_and_locks_touchscreen(client):
 def test_demo_and_collect(client, tmp_path):
     assert client.get("/api/demo").json()["prediction"] in client.get("/api/meta").json()["classes"]
     r = client.post("/api/collect", json={"label": "ring", "image": data_url()})
-    assert r.json() == {"saved": True, "count": 1}
+    assert r.json()["saved"] and r.json()["count"] == 1
+    assert client.get("/api/collect/counts").json()["ring"] == 1
+    assert client.post("/api/collect/undo").json()["removed"] == "ring"
+    assert client.get("/api/collect/counts").json()["ring"] == 0
+    assert client.post("/api/collect/undo").status_code == 400
     assert client.post("/api/collect", json={"label": "dog", "image": data_url()}).status_code == 400
 
 

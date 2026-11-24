@@ -139,14 +139,39 @@ def create_app(model_dir, collect_dir=None, visitor_log=None):
             raise HTTPException(404, "collection disabled; start the server with --collect")
         return FileResponse(WEB / "collect.html")
 
+    saved = []  # paths saved this session, newest last, so the page can undo
+
+    def counts():
+        root = Path(collect_dir)
+        return {c: len(list((root / c).glob("*.png"))) for c in CLASSES}
+
     @app.post("/api/collect")
     def collect(sample: Sample):
         if collect_dir is None or sample.label not in CLASSES:
             raise HTTPException(400, "collection disabled or unknown label")
         out = Path(collect_dir) / sample.label
         out.mkdir(parents=True, exist_ok=True)
-        decode_data_url(sample.image).save(out / f"{int(time.time())}_{uuid.uuid4().hex[:6]}.png")
-        return {"saved": True, "count": len(list(out.glob("*.png")))}
+        path = out / f"{int(time.time())}_{uuid.uuid4().hex[:6]}.png"
+        decode_data_url(sample.image).save(path)
+        saved.append(path)
+        log.info("collected %s", path)
+        return {"saved": True, "count": len(list(out.glob("*.png"))), "counts": counts()}
+
+    @app.get("/api/collect/counts")
+    def collect_counts():
+        if collect_dir is None:
+            raise HTTPException(404, "collection disabled")
+        return counts()
+
+    @app.post("/api/collect/undo")
+    def collect_undo():
+        """Delete the most recent drawing saved in this session."""
+        if collect_dir is None or not saved:
+            raise HTTPException(400, "nothing to undo")
+        path = saved.pop()
+        path.unlink(missing_ok=True)
+        log.info("removed %s", path)
+        return {"removed": path.parent.name, "counts": counts()}
 
     @app.get("/api/meta")
     def meta():

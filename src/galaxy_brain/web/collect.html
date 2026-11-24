@@ -5,36 +5,88 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Galaxy Brain: collect</title>
 <link rel="stylesheet" href="static/style.css">
+<style>
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+  .chip { border: 2px solid var(--muted); border-radius: 999px; padding: 4px 12px; font-size: 15px;
+    background: transparent; color: var(--ink); font-weight: 600; cursor: pointer; }
+  .chip.on { border-color: var(--accent); color: var(--accent); }
+  .chip i { font-style: normal; color: var(--muted); font-weight: 400; }
+  label.auto { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 16px; }
+</style>
 </head>
 <body>
 <div class="app">
   <div>
-    <h1 class="title">Training data: draw a <span id="label-name">…</span></h1>
-    <p class="hint" id="status">Drawings are saved under data/drawings/&lt;class&gt;/</p>
+    <h1 class="title">Draw <span id="label-name">…</span></h1>
+    <p class="hint" id="status">Help train Galaxy Brain: draw the shape named above, then press Save.</p>
+    <div class="chips" id="chips"></div>
   </div>
   <div class="pad"><canvas id="pad"></canvas></div>
   <div class="bar">
-    <select id="label"></select>
     <button class="secondary" id="clear">Clear</button>
+    <button class="secondary" id="undo">Undo last save</button>
     <button id="save">Save</button>
+    <label class="auto"><input type="checkbox" id="auto" checked> Next: shape with fewest drawings</label>
   </div>
 </div>
 <script type="module">
 import { Sketchpad } from "./static/js/sketchpad.js";
+
+// Drawings are saved under data/drawings/<class>/ on the server. Aim for a
+// few hundred per class, from many different people.
+const TARGET = 200;
+const PROMPTS = {
+  elliptical: "an elliptical galaxy (an oval)",
+  spiral: "a spiral galaxy (a blob with curling arms)",
+  edge_on: "an edge-on galaxy (a long flat oval with a bulge)",
+  ring: "a ring galaxy (a circle with a dot in the middle)",
+  cat: "a cat (any way you like!)",
+  other: "anything that isn't a galaxy or a cat",
+};
 const $ = (id) => document.getElementById(id);
 const pad = new Sketchpad($("pad"));
 const meta = await (await fetch("api/meta")).json();
-for (const c of meta.classes) $("label").add(new Option(meta.info[c].name, c));
-const show = () => ($("label-name").textContent = meta.info[$("label").value].name.toLowerCase());
-$("label").onchange = show; show();
+let counts = await (await fetch("api/collect/counts")).json();
+let current = meta.classes[0];
+
+function render() {
+  $("label-name").textContent = PROMPTS[current] || meta.info[current].name;
+  $("chips").replaceChildren(...meta.classes.map((c) => {
+    const b = document.createElement("button");
+    b.className = "chip" + (c === current ? " on" : "");
+    b.innerHTML = `${c === meta.other ? "Other" : meta.info[c].name.replace(" galaxy", "")} <i>${counts[c] || 0}/${TARGET}</i>`;
+    b.onclick = () => { current = c; render(); };
+    return b;
+  }));
+}
+function fewest() {
+  const min = Math.min(...meta.classes.map((c) => counts[c] || 0));
+  const options = meta.classes.filter((c) => (counts[c] || 0) === min);
+  return options[Math.floor(Math.random() * options.length)];
+}
+current = fewest();
+render();
+
 $("clear").onclick = () => pad.clear();
 $("save").onclick = async () => {
   if (pad.empty) return;
   const r = await fetch("api/collect", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ label: $("label").value, image: pad.dataURL() }) });
-  const j = await r.json();
-  $("status").textContent = r.ok ? `Saved: ${j.count} ${$("label").value} drawings so far` : "Save failed";
+    body: JSON.stringify({ label: current, image: pad.dataURL() }) });
+  if (!r.ok) { $("status").textContent = "Save failed"; return; }
+  counts = (await r.json()).counts;
+  $("status").textContent = "Saved, thank you!";
   pad.clear();
+  if ($("auto").checked) current = fewest();
+  render();
+};
+$("undo").onclick = async () => {
+  const r = await fetch("api/collect/undo", { method: "POST" });
+  if (!r.ok) { $("status").textContent = "Nothing to undo"; return; }
+  const j = await r.json();
+  counts = j.counts;
+  current = j.removed;
+  $("status").textContent = "Removed the last drawing; draw it again.";
+  render();
 };
 </script>
 </body>
