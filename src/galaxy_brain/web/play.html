@@ -29,6 +29,7 @@
   footer { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
   footer a { color: var(--accent); }
   #status { color: var(--muted); min-height: 1.4em; margin: 0; }
+  #collect-link a { color: var(--accent); font-weight: 700; }
   @media (max-width: 800px) {
     .play { grid-template-columns: 1fr; }
     .screen { order: -1; }
@@ -60,6 +61,8 @@
       <button id="fast" aria-pressed="false">Instant answer</button>
     </div>
     <p id="status"></p>
+    <p class="help" id="collect-link" hidden><a href="collect">✏️ Help train Galaxy Brain</a>: draw shapes on request
+      so the network learns from real drawings.</p>
     <p class="help">Try drawing an <b>elliptical</b> (an oval), a <b>spiral</b> (a blob with curling arms),
       an <b>edge-on</b> galaxy (a long flat oval with a bulge) or a <b>ring</b> (a circle with a dot in the middle).
       Draw something else and see what happens…</p>
@@ -80,7 +83,7 @@
 
 <script type="module">
 import { Sketchpad } from "./static/js/sketchpad.js";
-import { getMeta } from "./static/js/source.js";
+import { STATIC, getMeta } from "./static/js/source.js";
 import { classify, loadModel, toInput } from "./static/js/classifier.js";
 import "./static/js/display.js";
 
@@ -90,6 +93,9 @@ ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/di
 
 let instant = false, timer;
 const meta = await getMeta();
+// Collecting needs the exhibit server (running with --collect) to save the
+// drawings, so the link only appears where that page actually exists.
+if (!STATIC) fetch("api/collect/counts").then((r) => { if (r.ok) $("collect-link").hidden = false; });
 const pad = new Sketchpad($("pad"), { onStroke: arm });
 $("status").textContent = "Loading the neural network…";
 loadModel().then(() => ($("status").textContent = ""), (e) => ($("status").textContent = `Could not load the network: ${e.message}`));
