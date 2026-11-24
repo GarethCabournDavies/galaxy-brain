@@ -45,7 +45,7 @@ class Classifier:
         log.info("loaded model from %s", model_dir)
 
     def __call__(self, grid):
-        conv1, conv2, dense, logits = self.session.run(LAYER_NAMES, {"input": grid[None, None].astype(np.float32)})
+        conv1, conv2, *dense, logits = self.session.run(LAYER_NAMES, {"input": grid[None, None].astype(np.float32)})
         z = logits[0] - logits[0].max()
         probs = np.exp(z) / np.exp(z).sum()
 
@@ -58,7 +58,7 @@ class Classifier:
             "input": np.round(grid, 3).tolist(),
             "conv1": norm(conv1[0]),
             "conv2": norm(conv2[0]),
-            "dense": norm(dense[0]),
+            "dense": [norm(d[0]) for d in dense],
             "probs": np.round(probs, 4).tolist(),
             "classes": self.meta["classes"],
             "prediction": decide(probs.tolist(), self.meta["classes"]),

@@ -35,7 +35,7 @@ def test_submit_reaches_display_and_locks_touchscreen(client):
         result = display.receive_json()
         assert result["type"] == "result"
         assert len(result["input"]) == 28 and len(result["conv1"]) == 8 and len(result["conv2"]) == 16
-        assert len(result["dense"]) == 32 and abs(sum(result["probs"]) - 1) < 1e-3
+        assert [len(d) for d in result["dense"]] == [32, 24, 16, 12] and abs(sum(result["probs"]) - 1) < 1e-3
         display.send_json({"type": "done"})
         assert draw.receive_json() == {"type": "state", "busy": False}
 

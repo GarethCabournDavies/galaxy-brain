@@ -36,7 +36,7 @@ touchscreen ──draw──► server (Raspberry Pi) ──activations──►
   WebSocket (`/ws`). The touchscreen stays locked while the TV animates, and
   unlocks when the display reports it has finished, or after 25 s.
 - **Model** (`src/galaxy_brain/model.py`): a deliberately tiny CNN whose every
-  unit is shown on screen. Input 28×28 → conv 8 → conv 16 → dense 32 → 6
+  unit is shown on screen. Input 28×28 → conv 8 → conv 16 → dense 32 → 24 → 16 → 12 → 6
   outputs. The ONNX export returns every layer's activations.
 - **Preprocessing** (`src/galaxy_brain/preprocess.py`): shared by training and
   the server. It crops to the ink, pads to a square, and shrinks to 28×28.

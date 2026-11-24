@@ -9,7 +9,7 @@ const PHASES = [                      // [caption, duration ms]
   ["1 · Reading your drawing, pixel by pixel", 1800],
   ["2 · First layer: spotting edges and curves", 2200],
   ["3 · Second layer: combining curves into shapes", 2200],
-  ["4 · Thinking layer: weighing up the clues", 2000],
+  ["4 · Thinking layers: weighing up the clues", 3600],
   ["5 · Deciding which galaxy it is…", 2200],
 ];
 const VERDICT_MS = 9000;
@@ -50,14 +50,15 @@ function mapImage(grid, reveal = 1) {
 
 // --- layout ----------------------------------------------------------------
 const L = {
-  input: { x: 90, y: 300, s: 380 },
-  conv1: { x: 560, y: 210, cols: 2, rows: 4, s: 120, gap: 18 },
-  conv2: { x: 900, y: 230, cols: 4, rows: 4, s: 92, gap: 14 },
-  dense: { x: 1400, y: 175, h: 760, n: 32, r: 10 },
-  out:   { x: 1520, y: 250, h: 600, r: 22 },
+  input: { x: 60, y: 330, s: 320 },
+  conv1: { x: 440, y: 230, cols: 2, rows: 4, s: 104, gap: 14 },
+  conv2: { x: 720, y: 250, cols: 4, rows: 4, s: 78, gap: 12 },
+  dense: { xs: [1150, 1240, 1330, 1420], y: 175, h: 760, r: 9 },
+  out:   { x: 1510, y: 250, h: 600, r: 22, bar: 240 },
 };
 const tilePos = (g, i) => [g.x + (i % g.cols) * (g.s + g.gap), g.y + Math.floor(i / g.cols) * (g.s + g.gap)];
-const densePos = (i) => [L.dense.x, L.dense.y + (i + 0.5) * L.dense.h / L.dense.n];
+// Neuron i of n in thinking column l, spread over the same height so columns line up.
+const densePos = (l, i, n) => [L.dense.xs[l], L.dense.y + L.dense.h / 2 + (i - (n - 1) / 2) * (L.dense.h / 32)];
 const outPos = (i, n) => [L.out.x, L.out.y + (i + 0.5) * L.out.h / n];
 
 // --- background ------------------------------------------------------------
@@ -81,17 +82,25 @@ function frame(x, y, w, h, lit) {
   ctx.strokeStyle = lit ? "rgba(252,176,69,0.9)" : "rgba(120,125,180,0.35)";
   ctx.lineWidth = 2; ctx.strokeRect(x - 3, y - 3, w + 6, h + 6);
 }
-function pulses(from, to, p, color, count = 3) {
-  // Dots travelling along each connection while a phase plays.
+function signals(edges, p, count = 2) {
+  // Dots travelling along real connections. Each edge is [x0, y0, x1, y1, s],
+  // where s (0..1) is the signal it carries: how strongly the sending neuron
+  // fires times the connection's weight. Stronger signals send brighter, bigger dots.
   if (p <= 0 || p >= 1) return;
-  ctx.fillStyle = color;
-  for (const [x0, y0] of from) for (const [x1, y1] of to) for (let k = 0; k < count; k++) {
-    const f = (p * 2 + k / count) % 1;
-    ctx.globalAlpha = Math.sin(Math.PI * f) * 0.8;
-    ctx.beginPath(); ctx.arc(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, 3, 0, 7); ctx.fill();
+  ctx.fillStyle = "#fcb045";
+  for (const [x0, y0, x1, y1, s] of edges) {
+    if (s < 0.05) continue;
+    for (let k = 0; k < count; k++) {
+      const f = (p * 2 + k / count) % 1;
+      ctx.globalAlpha = Math.sin(Math.PI * f) * (0.25 + 0.75 * s);
+      ctx.beginPath(); ctx.arc(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, 1.5 + 3.5 * s, 0, 7); ctx.fill();
+    }
   }
   ctx.globalAlpha = 1;
 }
+const mean = (a) => (Array.isArray(a) ? a.reduce((t, v) => t + mean(v), 0) / a.length : a);
+const scaleTo1 = (xs) => { const m = Math.max(...xs.map((e) => e[4]), 1e-6); return xs.map((e) => [...e.slice(0, 4), e[4] / m]); };
+
 function wires(from, to, alpha) {
   ctx.strokeStyle = `rgba(140,145,210,${alpha})`; ctx.lineWidth = 1;
   ctx.beginPath();
@@ -114,8 +123,9 @@ function drawRun(now) {
   drawLogos(W - 60, 40, 70);
 
   // Layer labels
-  const labels = [[L.input.x + L.input.s / 2, "Your drawing"], [L.conv1.x + 129, "Edge spotters"],
-    [L.conv2.x + 205, "Shape spotters"], [L.dense.x, "Thinking"], [L.out.x + 150, "Galaxy type"]];
+  const midDense = (L.dense.xs[0] + L.dense.xs[L.dense.xs.length - 1]) / 2;
+  const labels = [[L.input.x + L.input.s / 2, "Your drawing"], [L.conv1.x + 111, "Edge spotters"],
+    [L.conv2.x + 174, "Shape spotters"], [midDense, "Thinking"], [L.out.x + 140, "Galaxy type"]];
   labels.forEach(([x, s], i) => text(s, x, 1010, 28, p[i] > 0 ? "#f4f1ff" : "#555a85", "center", 600));
 
   // Input grid revealed as a top-to-bottom sweep
@@ -132,13 +142,12 @@ function drawRun(now) {
     ctx.moveTo(input.x, input.y + o); ctx.lineTo(input.x + input.s, input.y + o); ctx.stroke();
   }
 
-  // Connections between blocks
-  const inEdge = [[input.x + input.s + 4, input.y + input.s / 2]];
-  const c1Pos = r.conv1.map((_, i) => tilePos(L.conv1, i)).map(([x, y]) => [x, y + L.conv1.s / 2]);
-  const c1Right = r.conv1.map((_, i) => tilePos(L.conv1, i)).map(([x, y]) => [x + L.conv1.s, y + L.conv1.s / 2]);
-  const c2Left = r.conv2.map((_, i) => tilePos(L.conv2, i)).filter((_, i) => i % 4 === 0).map(([x, y]) => [x, y + L.conv2.s / 2]);
-  const c2Right = [0, 1, 2, 3].map((k) => tilePos(L.conv2, 4 * k + 3)).map(([x, y]) => [x + L.conv2.s + 4, y + L.conv2.s / 2]);
-  const dPos = r.dense.map((_, i) => densePos(i));
+  // Positions
+  const inEdge = [input.x + input.s + 4, input.y + input.s / 2];
+  const c1Tiles = r.conv1.map((_, i) => tilePos(L.conv1, i));
+  const c2Tiles = r.conv2.map((_, i) => tilePos(L.conv2, i));
+  const nCols = r.dense.length;
+  const dPos = r.dense.map((layer, l) => layer.map((_, i) => densePos(l, i, layer.length)));
   // Output rows: one per galaxy class, plus a single "???" row that merges the
   // secret cat and "other" outputs so the surprise isn't given away.
   const hidden = meta.hidden || [];
@@ -150,10 +159,20 @@ function drawRun(now) {
   const rowProb = Array(nRows).fill(0);
   r.probs.forEach((pr, i) => (rowProb[rowOf[i]] += pr));
   const oPos = rowProb.map((_, i) => outPos(i, nRows));
-  wires(inEdge, c1Pos, 0.12); wires(c1Right, c2Left, 0.06); wires(c2Right, dPos, 0.04);
-  pulses(inEdge, c1Pos, p[1], "#fcb045");
-  pulses(c1Right, c2Left, p[2], "#fcb045", 2);
-  pulses(c2Right, dPos, p[3], "#fcb045", 1);
+
+  // Signals between the image layers: strength is how strongly each receiving
+  // feature map responds (its average activation).
+  const c1Mean = r.conv1.map(mean), c2Mean = r.conv2.map(mean);
+  const inToC1 = scaleTo1(c1Tiles.map(([x, y], i) => [...inEdge, x, y + L.conv1.s / 2, c1Mean[i]]));
+  const c1ToC2 = scaleTo1(c1Tiles.flatMap(([x0, y0], i) => c2Tiles.filter((_, k) => k % 4 === 0).map(([x1, y1], row) =>
+    [x0 + L.conv1.s, y0 + L.conv1.s / 2, x1, y1 + L.conv2.s / 2, c1Mean[i] * mean(c2Mean.slice(4 * row, 4 * row + 4))])));
+  const c2Out = [0, 1, 2, 3].map((k) => c2Tiles[4 * k + 3]).map(([x, y], row) => [x + L.conv2.s + 4, y + L.conv2.s / 2, mean(c2Mean.slice(4 * row, 4 * row + 4))]);
+  const c2ToD1 = scaleTo1(c2Out.flatMap(([x0, y0, s0]) => dPos[0].map(([x1, y1], i) => [x0, y0, x1, y1, s0 * r.dense[0][i]])));
+  wires(inToC1.map((e) => [e[0], e[1]]).slice(0, 1), inToC1.map((e) => [e[2], e[3]]), 0.12);
+  wires(c1Tiles.map(([x, y]) => [x + L.conv1.s, y + L.conv1.s / 2]), c2Tiles.filter((_, k) => k % 4 === 0).map(([x, y]) => [x, y + L.conv2.s / 2]), 0.05);
+  wires(c2Out.map((e) => [e[0], e[1]]), dPos[0], 0.03);
+  signals(inToC1, p[1], 3);
+  signals(c1ToC2, p[2], 2);
 
   // Feature-map tiles light up one after another
   for (const [key, grp, k] of [["conv1", L.conv1, 1], ["conv2", L.conv2, 2]]) {
@@ -165,25 +184,34 @@ function drawRun(now) {
     });
   }
 
-  // Dense neurons glow with their activation
-  r.dense.forEach((a, i) => {
-    const local = ease(p[3] * 1.5 - (i / r.dense.length) * 0.5);
-    const [x, y] = dPos[i], v = a * local;
+  // Thinking layers: each column fires in turn. Wires and dots follow the
+  // strongest real connections (from meta.dense_edges), scaled by signal =
+  // sender activation x weight.
+  const sub = (l) => Math.min(1, Math.max(0, p[3] * nCols - l));
+  const layerEdges = meta.dense_edges.map((edges, l) => {
+    const to = l + 1 < nCols ? (k) => dPos[l + 1][k] : (k) => oPos[rowOf[k]];
+    return scaleTo1(edges.map(([j, k, w]) => [...dPos[l][j], ...to(k), r.dense[l][j] * w]));
+  });
+  layerEdges.forEach((edges, l) => {
+    const show = l + 1 < nCols ? ease(sub(l + 1)) : ease(p[4]);
+    for (const [x0, y0, x1, y1, s] of edges) {
+      const a = Math.max(0.04, s * show);
+      ctx.strokeStyle = s * show > 0.05 ? `rgba(252,176,69,${a})` : "rgba(140,145,210,0.05)";
+      ctx.lineWidth = 1 + 2.5 * s * show;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    }
+  });
+  signals(c2ToD1, sub(0), 1);
+  layerEdges.forEach((edges, l) => signals(edges, l + 1 < nCols ? sub(l + 1) : p[4], 2));
+
+  r.dense.forEach((layer, l) => layer.forEach((a, i) => {
+    const local = ease(sub(l) * 1.4 - (i / layer.length) * 0.4);
+    const [x, y] = dPos[l][i], v = a * local;
     if (v > 0.05) { ctx.fillStyle = rgb(v, 0.35); ctx.beginPath(); ctx.arc(x, y, L.dense.r * (1 + 1.4 * v), 0, 7); ctx.fill(); }
     ctx.fillStyle = rgb(v); ctx.strokeStyle = "rgba(160,165,220,0.5)";
     ctx.beginPath(); ctx.arc(x, y, L.dense.r, 0, 7); ctx.fill(); ctx.stroke();
-  });
-
-  // Strongest positive dense→output weights, lit by how active their source neuron is
+  }));
   const grow = ease(p[4]);
-  if (p[4] > 0) for (const [j, c, w] of meta.dense_to_output_edges) {
-    const strength = Math.min(1, Math.abs(w) * r.dense[j] * 2) * grow;
-    if (strength < 0.03) continue;
-    ctx.strokeStyle = w > 0 ? `rgba(252,176,69,${strength})` : `rgba(177,74,237,${strength})`;
-    ctx.lineWidth = 1 + 3 * strength;
-    ctx.beginPath(); ctx.moveTo(...dPos[j]); ctx.lineTo(...oPos[rowOf[c]]); ctx.stroke();
-  }
-  pulses(dPos.filter((_, j) => r.dense[j] > 0.4), oPos, p[4], "#fcb045", 1);
 
   // Output neurons with probability bars
   const best = r.probs.indexOf(Math.max(...r.probs));
@@ -196,9 +224,9 @@ function drawRun(now) {
     ctx.fillStyle = rgb(v); ctx.strokeStyle = win ? "#fcb045" : "rgba(160,165,220,0.6)"; ctx.lineWidth = win ? 4 : 2;
     ctx.beginPath(); ctx.arc(x, y, L.out.r, 0, 7); ctx.fill(); ctx.stroke();
     text(label, x + 40, y - 18, 26, win ? "#fcb045" : "#e6e3ff", "left", 600);
-    ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(x + 40, y + 4, 280, 14);
-    ctx.fillStyle = rgb(0.35 + 0.65 * pr); ctx.fillRect(x + 40, y + 4, 280 * v, 14);
-    text(`${Math.round(100 * v)}%`, x + 335, y + 11, 22, "#c9c6ee");
+    ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(x + 40, y + 4, L.out.bar, 14);
+    ctx.fillStyle = rgb(0.35 + 0.65 * pr); ctx.fillRect(x + 40, y + 4, L.out.bar * v, 14);
+    text(`${Math.round(100 * v)}%`, x + L.out.bar + 55, y + 11, 22, "#c9c6ee");
   });
 
   if (verdictT > 0) drawVerdict(r, best, ease(verdictT / 600));
