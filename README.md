@@ -22,6 +22,8 @@ DR1 galaxy of the predicted type (see `scripts/fetch_euclid.py`).
 
 Printable handouts live in `handout/`: galaxy cards (four A6 cards per A4
 sheet) and a one-page explainer about Galaxy Zoo, Euclid and Portsmouth.
+`handout/example-shapes.png` shows examples of the training sketches for each
+galaxy shape.
 
 ## How it works
 
@@ -53,7 +55,8 @@ uv venv .venv && uv pip install --python .venv -e ".[train,test]"
 ```
 
 Open <http://127.0.0.1:8000/display> in one window and
-<http://127.0.0.1:8000/> in another, then draw.
+<http://127.0.0.1:8000/> in another, then draw. Or open
+<http://127.0.0.1:8000/play> for the one-window version.
 
 ## Training
 
@@ -66,14 +69,17 @@ it much better:
 2. Pick a class, draw it, and press Save. Drawings go to
    `data/drawings/<class>/`, which git ignores. Aim for a few hundred per
    class, from many different people.
-3. Retrain and export (takes a few minutes on a laptop CPU):
+3. Retrain and export (about ten minutes on a laptop CPU):
    ```bash
    .venv/bin/galaxy-brain-train          # writes model/galaxy_brain.onnx + meta.json
    ```
    Collected drawings are re-augmented every epoch with rotation, flips,
    scaling and stroke thickness. Synthetic sketches stay in the mix so every
-   class remains covered.
-4. Commit `model/` and pull it onto the Pi. The Pi never needs PyTorch.
+   class remains covered. Training drawings are also roughened (blur, gaps,
+   stray marks) and the loss uses label smoothing, so the network hedges
+   on messy drawings instead of being confidently wrong.
+4. Commit `model/`, pull it onto the Pi, and rerun the "Publish web
+   version" workflow to update the website. The Pi never needs PyTorch.
 
 The reported accuracy is measured on held-out *synthetic* sketches. Before
 trusting the model at an event, check it against drawings from people who

@@ -2,7 +2,9 @@
 
 Collected drawings live in ``data/drawings/<class>/*.png`` (written by the
 server's /collect page). Each epoch they are re-augmented with random
-rotation, flips, scaling and stroke thickness, because galaxies have no "up".
+rotation, flips, scaling and stroke thickness (galaxies have no "up"; cats only
+tilt a little), and roughened with blur, gaps and stray marks. Label smoothing
+keeps the network from being 100% sure of anything.
 
 Usage: galaxy-brain-train [--epochs N] [--synthetic-per-class N] [--out model/]
 """
@@ -13,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 from torch import nn
 
 from . import synth
@@ -44,6 +46,28 @@ def augment(img, rng, label=None):
     return img
 
 
+def roughen(img, rng):
+    """Make a drawing messier: blur, gaps in strokes and stray specks.
+
+    Visitors draw far less tidily than the synthetic sketches; training on
+    messier versions stops the network being confidently wrong on them.
+    """
+    img = img.convert("L")
+    w, h = img.size
+    draw = ImageDraw.Draw(img)
+    for _ in range(rng.integers(0, 4)):  # gaps where the finger lifted
+        x, y = rng.uniform(0, w), rng.uniform(0, h)
+        r = rng.uniform(0.03, 0.08) * w
+        draw.ellipse((x - r, y - r, x + r, y + r), fill=0)
+    for _ in range(rng.integers(0, 3)):  # stray specks and short marks
+        x, y = rng.uniform(0, w), rng.uniform(0, h)
+        draw.line([(x, y), (x + rng.normal(0, 0.05 * w), y + rng.normal(0, 0.05 * h))], fill=255,
+                  width=int(rng.integers(2, 6)))
+    if rng.random() < 0.5:
+        img = img.filter(ImageFilter.GaussianBlur(rng.uniform(0.5, 2.0)))
+    return img
+
+
 def load_collected(root):
     """Return a list of (greyscale image, class index) for collected drawings."""
     items = []
@@ -59,11 +83,12 @@ def make_dataset(rng, n_synth, collected, copies):
     xs, ys = [], []
     for idx, name in enumerate(CLASSES):
         for _ in range(n_synth):
-            xs.append(to_input(synth.render(name, rng)))
+            img = synth.render(name, rng)
+            xs.append(to_input(roughen(img, rng) if rng.random() < 0.6 else img))
             ys.append(idx)
     for img, idx in collected:
         for _ in range(copies):
-            xs.append(to_input(augment(img, rng, CLASSES[idx])))
+            xs.append(to_input(roughen(augment(img, rng, CLASSES[idx]), rng)))
             ys.append(idx)
     x = torch.tensor(np.stack(xs))[:, None]
     return x, torch.tensor(ys)
@@ -76,7 +101,9 @@ def train(epochs, n_synth, data_dir, copies, seed):
     x_val, y_val = make_dataset(np.random.default_rng(seed + 1), max(50, n_synth // 5), [], 0)
     model = GalaxyBrain()
     opt = torch.optim.Adam(model.parameters(), lr=2e-3, weight_decay=1e-4)
-    loss_fn = nn.CrossEntropyLoss()
+    # Label smoothing: the target for the right class is 0.85, not 1, so the
+    # network learns to hedge instead of being 100% sure of everything.
+    loss_fn = nn.CrossEntropyLoss(label_smoothing=0.15)
     for epoch in range(epochs):
         # Fresh synthetic samples and augmentations every epoch limit overfitting.
         x, y = make_dataset(rng, n_synth, collected, copies)
@@ -99,7 +126,7 @@ def train(epochs, n_synth, data_dir, copies, seed):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--epochs", type=int, default=12)
+    p.add_argument("--epochs", type=int, default=28)
     p.add_argument("--synthetic-per-class", type=int, default=600)
     p.add_argument("--copies", type=int, default=8, help="augmented copies per collected drawing per epoch")
     p.add_argument("--data", type=Path, default=ROOT / "data" / "drawings")

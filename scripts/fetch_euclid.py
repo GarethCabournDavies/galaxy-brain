@@ -30,6 +30,12 @@ OUT = Path(__file__).resolve().parents[1] / "src" / "galaxy_brain" / "web" / "as
 CREDIT = "ESA/Euclid/Euclid Consortium/NASA · Euclid DR1"
 PIXEL_ARCSEC = 0.1  # MER mosaics share the VIS 0.1"/pixel grid
 
+# Smallest size (flux_radius, VIS pixels) considered per class, and how many
+# flux radii the cutout spans. Ellipticals fade smoothly into the sky, so they
+# need to be large and cropped tightly or they look like a point.
+MIN_RADIUS = {"elliptical": 70}
+CUTOUT_RADII = {"elliptical": 3.5}
+
 # Zoobot questions (Galaxy Zoo decision tree) and their answer columns.
 QUESTIONS = {
     "smooth_or_featured": ["smooth_or_featured_smooth", "smooth_or_featured_featured_or_disk",
@@ -55,7 +61,8 @@ PREFILTER = {
 def score(label, f):
     feat, edge = f["smooth_or_featured_featured_or_disk"], f["disk_edge_on_yes"]
     if label == "elliptical":
-        return f["smooth_or_featured_smooth"] * (f["how_rounded_completely"] + f["how_rounded_in_between"] > 0.7)
+        # Visibly elongated ("in between" or "cigar" rounded), so it reads as an ellipse, not a dot.
+        return f["smooth_or_featured_smooth"] * (f["how_rounded_in_between"] + f["how_rounded_cigar_shaped"] > 0.7)
     if label == "spiral":
         return f["has_spiral_arms_yes"] * (feat > 0.8) * (edge < 0.1)
     if label == "edge_on":
@@ -86,7 +93,7 @@ def candidates(euclid, label, n, pool=3000):
     rows = query(euclid, (
         f"SELECT TOP {pool} object_id, flux_radius, {', '.join(COLUMNS)} "
         "FROM dr1.mer_morphology_wide_survey "
-        f"WHERE flux_radius BETWEEN 40 AND 300 AND {finite} AND {PREFILTER[label]}"
+        f"WHERE flux_radius BETWEEN {MIN_RADIUS.get(label, 40)} AND 300 AND {finite} AND {PREFILTER[label]}"
     ))
     frac = {}
     for cols in QUESTIONS.values():
@@ -95,7 +102,11 @@ def candidates(euclid, label, n, pool=3000):
         for c in cols:
             frac[c] = vals[c] / np.where(total > 0, total, np.inf)
     conf = np.nan_to_num(score(label, frac).astype(float))
-    best = [i for i in np.argsort(-conf)[:n] if conf[i] > 0]
+    # Among confident examples, prefer the biggest on the sky: they show the
+    # most structure in a small picture.
+    size = np.asarray(rows["flux_radius"], float)
+    confident = conf >= min(0.9, np.sort(conf)[-n] if len(conf) >= n else 0)
+    best = [i for i in np.argsort(-(confident * size + conf))[:n] if conf[i] > 0]
     if not best:
         return []
     ids = ", ".join(str(int(rows["object_id"][i])) for i in best)
@@ -130,16 +141,24 @@ def cutout(euclid, path, instrument, tile, coord, radius, tmp):
         return next(h.data for h in hdul if h.data is not None).astype(float)
 
 
-def colour_jpeg(vis, y, h, dest, size=512):
+def colour_jpeg(vis, y, h, dest, size=512, stretch=0.35):
     """VIS -> blue, NISP Y -> green, NISP H -> red, asinh-stretched like ESA releases."""
     def norm(a):
-        a = np.nan_to_num(a)
+        # Saturated star and galaxy cores are blank (NaN) in the mosaics; fill
+        # them with the brightest valid value so they show as bright, not as holes.
+        a = np.where(np.isfinite(a), a, np.nanmax(a))
         return a / np.percentile(a, 99.7)
     s = min(x.shape[0] for x in (vis, y, h)), min(x.shape[1] for x in (vis, y, h))
     r, g, b = (norm(x[: s[0], : s[1]]) for x in (h, y, vis))
-    rgb = make_lupton_rgb(r, g, b, stretch=0.35, Q=8)
+    rgb = make_lupton_rgb(r, g, b, stretch=stretch, Q=8)
+    # A saturated VIS core shows as a patch of pure blue; reject those images.
+    c = rgb.shape[0] // 2, rgb.shape[1] // 2
+    core = rgb[c[0] - 40:c[0] + 40, c[1] - 40:c[1] + 40].astype(int)
+    if ((core[..., 2] > 180) & (core[..., 0] < 90)).mean() > 0.002:
+        return False
     img = Image.fromarray(np.flipud(rgb)).resize((size, size), Image.LANCZOS)
     img.save(dest, quality=90)
+    return True
 
 
 def main(argv=None):
@@ -173,13 +192,16 @@ def main(argv=None):
             if not all(f in files for f in need):
                 log.warning("  skipping %d: mosaics found for %s", oid, sorted(files))
                 continue
-            radius = max(8.0, 5 * row["flux_radius"] * PIXEL_ARCSEC) * u.arcsec
+            radius = max(8.0, CUTOUT_RADII.get(label, 5) * row["flux_radius"] * PIXEL_ARCSEC) * u.arcsec
             coord = SkyCoord(ra, dec, unit="deg")
             with tempfile.TemporaryDirectory() as tmp:
                 planes = [cutout(Euclid, files[f][1], inst, files[f][0], coord, radius, tmp) for f, inst in need.items()]
             dest = OUT / label / f"{oid}.jpg"
             dest.parent.mkdir(parents=True, exist_ok=True)
-            colour_jpeg(*planes, dest)
+            # A gentler stretch shows the faint outer light of ellipticals.
+            if not colour_jpeg(*planes, dest, stretch=0.25 if label == "elliptical" else 0.35):
+                log.warning("  skipping %d: saturated core", oid)
+                continue
             credits[f"{label}/{oid}.jpg"] = {
                 "class": label, "object_id": oid, "ra": round(ra, 6), "dec": round(dec, 6),
                 "zoobot_confidence": round(row["confidence"], 3), "credit": CREDIT,

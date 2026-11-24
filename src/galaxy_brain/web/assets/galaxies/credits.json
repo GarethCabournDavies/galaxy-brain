@@ -1,28 +1,4 @@
 {
- "elliptical/-673251104534903994.jpg": {
-  "class": "elliptical",
-  "object_id": -673251104534903994,
-  "ra": 67.32511,
-  "dec": -53.490399,
-  "zoobot_confidence": 0.962,
-  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
- },
- "elliptical/-570507820567785799.jpg": {
-  "class": "elliptical",
-  "object_id": -570507820567785799,
-  "ra": 57.050782,
-  "dec": -56.77858,
-  "zoobot_confidence": 0.962,
-  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
- },
- "elliptical/-496229219416415976.jpg": {
-  "class": "elliptical",
-  "object_id": -496229219416415976,
-  "ra": 49.622922,
-  "dec": -41.641598,
-  "zoobot_confidence": 0.962,
-  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
- },
  "spiral/1986739131693661255.jpg": {
   "class": "spiral",
   "object_id": 1986739131693661255,
