@@ -139,7 +139,17 @@ function drawRun(now) {
   const c2Left = r.conv2.map((_, i) => tilePos(L.conv2, i)).filter((_, i) => i % 4 === 0).map(([x, y]) => [x, y + L.conv2.s / 2]);
   const c2Right = [0, 1, 2, 3].map((k) => tilePos(L.conv2, 4 * k + 3)).map(([x, y]) => [x + L.conv2.s + 4, y + L.conv2.s / 2]);
   const dPos = r.dense.map((_, i) => densePos(i));
-  const oPos = r.probs.map((_, i) => outPos(i, r.probs.length));
+  // Output rows: one per galaxy class, plus a single "???" row that merges the
+  // secret cat and "other" outputs so the surprise isn't given away.
+  const hidden = meta.hidden || [];
+  const rowOf = r.classes.map((c) => (hidden.includes(c) || c === meta.other ? -1 : 0));
+  let nRows = 0;
+  rowOf.forEach((v, i) => { if (v === 0) rowOf[i] = nRows++; });
+  const mystery = nRows++;
+  rowOf.forEach((v, i) => { if (v === -1) rowOf[i] = mystery; });
+  const rowProb = Array(nRows).fill(0);
+  r.probs.forEach((pr, i) => (rowProb[rowOf[i]] += pr));
+  const oPos = rowProb.map((_, i) => outPos(i, nRows));
   wires(inEdge, c1Pos, 0.12); wires(c1Right, c2Left, 0.06); wires(c2Right, dPos, 0.04);
   pulses(inEdge, c1Pos, p[1], "#fcb045");
   pulses(c1Right, c2Left, p[2], "#fcb045", 2);
@@ -171,20 +181,18 @@ function drawRun(now) {
     if (strength < 0.03) continue;
     ctx.strokeStyle = w > 0 ? `rgba(252,176,69,${strength})` : `rgba(177,74,237,${strength})`;
     ctx.lineWidth = 1 + 3 * strength;
-    ctx.beginPath(); ctx.moveTo(...dPos[j]); ctx.lineTo(...oPos[c]); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(...dPos[j]); ctx.lineTo(...oPos[rowOf[c]]); ctx.stroke();
   }
   pulses(dPos.filter((_, j) => r.dense[j] > 0.4), oPos, p[4], "#fcb045", 1);
 
   // Output neurons with probability bars
   const best = r.probs.indexOf(Math.max(...r.probs));
-  const hidden = meta.hidden || [];
-  r.probs.forEach((pr, i) => {
-    const [x, y] = oPos[i], v = pr * grow, win = i === best && p[4] >= 1;
-    // The secret class stays "???" until the verdict, and is only named when it wins outright.
-    let label = meta.info[r.classes[i]].name.replace(" galaxy", "");
-    if (hidden.includes(r.classes[i])) {
-      label = !win ? "???" : r.prediction === r.classes[i] ? `${label}!` : meta.info[meta.other].name;
-    }
+  const winRow = r.classes.includes(r.prediction) ? rowOf[r.classes.indexOf(r.prediction)] : mystery;
+  rowProb.forEach((pr, row) => {
+    const [x, y] = oPos[row], v = pr * grow, win = row === winRow && p[4] >= 1;
+    let label = "???";
+    if (row !== mystery) label = meta.info[r.classes[rowOf.indexOf(row)]].name.replace(" galaxy", "");
+    else if (win && hidden.includes(r.prediction)) label = `${meta.info[r.prediction].name}!`;
     ctx.fillStyle = rgb(v); ctx.strokeStyle = win ? "#fcb045" : "rgba(160,165,220,0.6)"; ctx.lineWidth = win ? 4 : 2;
     ctx.beginPath(); ctx.arc(x, y, L.out.r, 0, 7); ctx.fill(); ctx.stroke();
     text(label, x + 40, y - 18, 26, win ? "#fcb045" : "#e6e3ff", "left", 600);
