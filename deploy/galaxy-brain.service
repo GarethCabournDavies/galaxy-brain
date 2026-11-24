@@ -1,0 +1,15 @@
+# systemd unit for the exhibit server.
+# Install: sudo cp deploy/galaxy-brain.service /etc/systemd/system/ && sudo systemctl enable --now galaxy-brain
+[Unit]
+Description=Galaxy Brain exhibit server
+After=network.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/galaxy-brain
+ExecStart=/home/pi/galaxy-brain/.venv/bin/galaxy-brain --port 8000
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

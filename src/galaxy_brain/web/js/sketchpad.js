@@ -1,0 +1,78 @@
+// Shared drawing surface for the draw and collect pages: thick round strokes on
+// a transparent canvas, exported as a PNG data URL (ink lives in the alpha channel).
+export class Sketchpad {
+  constructor(canvas, { onStroke } = {}) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.onStroke = onStroke || (() => {});
+    this.drawing = false;
+    this.empty = true;
+    this.enabled = true;
+    new ResizeObserver(() => this.resize()).observe(canvas);
+    canvas.addEventListener("pointerdown", (e) => this.start(e));
+    canvas.addEventListener("pointermove", (e) => this.move(e));
+    for (const ev of ["pointerup", "pointercancel", "pointerleave"]) canvas.addEventListener(ev, () => this.end());
+  }
+  resize() {
+    const r = this.canvas.getBoundingClientRect();
+    const snapshot = this.empty ? null : this.canvas.toDataURL();
+    this.canvas.width = r.width * devicePixelRatio;
+    this.canvas.height = r.height * devicePixelRatio;
+    this.brush = Math.max(10, Math.min(r.width, r.height) * 0.03) * devicePixelRatio;
+    if (snapshot) {
+      const img = new Image();
+      img.onload = () => this.ctx.drawImage(img, 0, 0, this.canvas.width, this.canvas.height);
+      img.src = snapshot;
+    }
+  }
+  point(e) {
+    const r = this.canvas.getBoundingClientRect();
+    return [(e.clientX - r.left) * devicePixelRatio, (e.clientY - r.top) * devicePixelRatio];
+  }
+  start(e) {
+    if (!this.enabled) return;
+    this.canvas.setPointerCapture(e.pointerId);
+    this.drawing = true;
+    this.last = this.point(e);
+    this.line(this.last, this.last);
+  }
+  move(e) {
+    if (!this.drawing) return;
+    const p = this.point(e);
+    this.line(this.last, p);
+    this.last = p;
+  }
+  end() {
+    if (!this.drawing) return;
+    this.drawing = false;
+    this.empty = false;
+    this.onStroke();
+  }
+  line([x0, y0], [x1, y1]) {
+    const c = this.ctx;
+    c.strokeStyle = "#ffffff";
+    c.shadowColor = "#fcb045";
+    c.shadowBlur = this.brush * 0.6;
+    c.lineWidth = this.brush;
+    c.lineCap = c.lineJoin = "round";
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+  }
+  clear() {
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    this.empty = true;
+  }
+  dataURL() { return this.canvas.toDataURL("image/png"); }
+}
+
+// WebSocket that reconnects forever, so pages survive server restarts at events.
+export function connect(role, onMessage) {
+  const api = { send: () => false };
+  const open = () => {
+    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?role=${role}`);
+    ws.onmessage = (e) => onMessage(JSON.parse(e.data));
+    ws.onclose = () => setTimeout(open, 1500);
+    api.send = (msg) => ws.readyState === 1 && (ws.send(JSON.stringify(msg)), true);
+  };
+  open();
+  return api;
+}

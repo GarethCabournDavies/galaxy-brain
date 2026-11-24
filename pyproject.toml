@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "galaxy-brain"
+version = "0.1.0"
+description = "Draw a galaxy, watch a neural network think: an interactive outreach exhibit"
+requires-python = ">=3.9"
+license = "GPL-3.0-or-later"
+# Runtime deps only: enough to serve the exhibit on a Raspberry Pi.
+dependencies = [
+  "numpy>=1.24",
+  "pillow>=10",
+  "onnxruntime>=1.17",
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.27",
+]
+
+[project.optional-dependencies]
+train = ["torch>=2.2", "onnx>=1.15"]
+test = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+galaxy-brain = "galaxy_brain.server:main"
+galaxy-brain-train = "galaxy_brain.train:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+galaxy_brain = ["web/*", "web/js/*", "web/assets/galaxies/*"]

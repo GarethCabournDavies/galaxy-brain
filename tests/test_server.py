@@ -1,0 +1,52 @@
+import base64
+import io
+
+import pytest
+from PIL import Image, ImageDraw
+
+torch = pytest.importorskip("torch")
+from fastapi.testclient import TestClient  # noqa: E402
+
+from galaxy_brain.export import export  # noqa: E402
+from galaxy_brain.model import GalaxyBrain  # noqa: E402
+from galaxy_brain.server import create_app  # noqa: E402
+
+
+def data_url():
+    img = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
+    ImageDraw.Draw(img).ellipse((40, 40, 160, 160), outline=(255, 255, 255, 255), width=10)
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+@pytest.fixture()
+def client(tmp_path):
+    torch.manual_seed(0)
+    export(GalaxyBrain(), tmp_path / "model")  # untrained weights are enough for plumbing tests
+    return TestClient(create_app(tmp_path / "model", collect_dir=tmp_path / "drawings"))
+
+
+def test_submit_reaches_display_and_locks_touchscreen(client):
+    with client.websocket_connect("/ws?role=display") as display, client.websocket_connect("/ws?role=draw") as draw:
+        assert draw.receive_json() == {"type": "state", "busy": False}
+        draw.send_json({"type": "submit", "image": data_url()})
+        assert draw.receive_json() == {"type": "state", "busy": True}
+        result = display.receive_json()
+        assert result["type"] == "result"
+        assert len(result["input"]) == 28 and len(result["conv1"]) == 8 and len(result["conv2"]) == 16
+        assert len(result["dense"]) == 32 and abs(sum(result["probs"]) - 1) < 1e-3
+        display.send_json({"type": "done"})
+        assert draw.receive_json() == {"type": "state", "busy": False}
+
+
+def test_demo_and_collect(client, tmp_path):
+    assert client.get("/api/demo").json()["prediction"] in client.get("/api/meta").json()["classes"]
+    r = client.post("/api/collect", json={"label": "ring", "image": data_url()})
+    assert r.json() == {"saved": True, "count": 1}
+    assert client.post("/api/collect", json={"label": "cat", "image": data_url()}).status_code == 400
+
+
+def test_pages_served(client):
+    for path in ("/", "/display", "/collect", "/static/js/display.js"):
+        assert client.get(path).status_code == 200

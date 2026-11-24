@@ -1,0 +1,120 @@
+# Galaxy Brain
+
+**Draw a galaxy. Watch a brain think.**
+
+An interactive outreach exhibit. A visitor draws a galaxy shape on a
+touchscreen. A big TV then replays the neural network's forward pass in slow
+motion: the drawing is read pixel by pixel, the edge- and shape-detecting
+layers light up, the "thinking" neurons glow, and the network announces which
+kind of galaxy it thinks was drawn and how sure it is.
+
+| Class | How to draw it | Real example |
+|---|---|---|
+| Elliptical | an oval, maybe with inner contours | M87 |
+| Spiral | centre blob plus 2 or more curving arms | M51 (Whirlpool) |
+| Barred spiral | straight bar, arms from its ends | NGC 1300 |
+| Edge-on disk | thin flat lens, often with a central bulge | M104 (Sombrero) |
+| Ring | circle with a dot in the middle | Hoag's Object |
+| Irregular | lumpy blob, no neat shape | Large Magellanic Cloud |
+
+## How it works
+
+```
+touchscreen ──draw──► server (Raspberry Pi) ──activations──► TV display
+  /                   preprocess → ONNX model              /display
+                      ◄────────── "done" (unlocks touchscreen) ─┘
+```
+
+- **Server** (`src/galaxy_brain/server.py`): a FastAPI app that serves the
+  pages and runs the model with ONNX Runtime. All pages talk over one
+  WebSocket (`/ws`). The touchscreen stays locked while the TV animates, and
+  unlocks when the display reports it has finished, or after 25 s.
+- **Model** (`src/galaxy_brain/model.py`): a deliberately tiny CNN whose every
+  unit is shown on screen. Input 28×28 → conv 8 → conv 16 → dense 32 → 6
+  classes. The ONNX export returns every layer's activations.
+- **Preprocessing** (`src/galaxy_brain/preprocess.py`): shared by training and
+  the server. It crops to the ink, pads to a square, and shrinks to 28×28.
+- **Display** (`web/js/display.js`): renders on a canvas at 1920×1080 design
+  size. Activations use the inferno colour map, which is perceptually uniform
+  and colour-blind safe. When nobody has drawn for 15 s, it plays demo runs on
+  a loop (attract mode).
+
+## Quick start (laptop)
+
+```bash
+uv venv .venv && uv pip install --python .venv -e ".[train,test]"
+.venv/bin/galaxy-brain --collect
+```
+
+Open <http://127.0.0.1:8000/display> in one window and
+<http://127.0.0.1:8000/> in another, then draw.
+
+## Training
+
+The repository ships a model trained on procedurally generated sketches
+(`src/galaxy_brain/synth.py`), so it works out of the box. Real drawings make
+it much better:
+
+1. Run the server with `--collect` and open <http://127.0.0.1:8000/collect>
+   on the touchscreen.
+2. Pick a class, draw it, and press Save. Drawings go to
+   `data/drawings/<class>/`, which git ignores. Aim for a few hundred per
+   class, from many different people.
+3. Retrain and export (takes a few minutes on a laptop CPU):
+   ```bash
+   .venv/bin/galaxy-brain-train          # writes model/galaxy_brain.onnx + meta.json
+   ```
+   Collected drawings are re-augmented every epoch with rotation, flips,
+   scaling and stroke thickness. Synthetic sketches stay in the mix so every
+   class remains covered.
+4. Commit `model/` and pull it onto the Pi. The Pi never needs PyTorch.
+
+The reported accuracy is measured on held-out *synthetic* sketches. Before
+trusting the model at an event, check it against drawings from people who
+were not in the training set.
+
+## Raspberry Pi deployment
+
+Hardware: a Pi 5 driving two HDMI outputs, with a USB-HID touchscreen
+(10 to 15 inches) and a TV.
+
+```bash
+git clone <your fork> ~/galaxy-brain && cd ~/galaxy-brain
+python3 -m venv .venv && .venv/bin/pip install -r requirements-pi.txt
+sudo cp deploy/galaxy-brain.service /etc/systemd/system/
+sudo systemctl enable --now galaxy-brain
+mkdir -p ~/.config/autostart && cp deploy/galaxy-brain-kiosk.desktop ~/.config/autostart/
+```
+
+`deploy/kiosk.sh` waits for the server, then opens two full-screen Chromium
+windows, one per display, and reopens them if they close. Set `TOUCH_X` and
+`TV_X` to the left edge of each display in the desktop layout. `wlr-randr`
+shows these on Wayland, `xrandr` on X11. On Wayland compositors that ignore
+`--window-position`, move each window once, or switch the Pi to X11 with
+`raspi-config`.
+
+## Options
+
+| Flag | Purpose |
+|---|---|
+| `--collect` | enable the `/collect` page for gathering training drawings |
+| `--log-visitors DIR` | save visitor drawings (only with visible consent signage) |
+| `--model DIR` | use a different exported model |
+| `--port N` / `PORT=N` | listening port (default 8000) |
+| `-v` | debug logging |
+
+## Verdict-card images
+
+Put one photo per class in `src/galaxy_brain/web/assets/galaxies/`, named
+`<class>.jpg`. See the README in that folder for naming and credits. The card
+works without them.
+
+## Tests
+
+```bash
+.venv/bin/python -m pytest
+```
+
+## Licence
+
+GPL-3.0-or-later.

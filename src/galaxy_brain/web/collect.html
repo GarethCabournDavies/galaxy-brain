@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Galaxy Brain: collect</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+  <div>
+    <h1 class="title">Training data: draw a <span id="label-name">…</span></h1>
+    <p class="hint" id="status">Drawings are saved under data/drawings/&lt;class&gt;/</p>
+  </div>
+  <div class="pad"><canvas id="pad"></canvas></div>
+  <div class="bar">
+    <select id="label"></select>
+    <button class="secondary" id="clear">Clear</button>
+    <button id="save">Save</button>
+  </div>
+</div>
+<script type="module">
+import { Sketchpad } from "/static/js/sketchpad.js";
+const $ = (id) => document.getElementById(id);
+const pad = new Sketchpad($("pad"));
+const meta = await (await fetch("/api/meta")).json();
+for (const c of meta.classes) $("label").add(new Option(meta.info[c].name, c));
+const show = () => ($("label-name").textContent = meta.info[$("label").value].name.toLowerCase());
+$("label").onchange = show; show();
+$("clear").onclick = () => pad.clear();
+$("save").onclick = async () => {
+  if (pad.empty) return;
+  const r = await fetch("/api/collect", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ label: $("label").value, image: pad.dataURL() }) });
+  const j = await r.json();
+  $("status").textContent = r.ok ? `Saved: ${j.count} ${$("label").value} drawings so far` : "Save failed";
+  pad.clear();
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+# Runtime-only install for the Raspberry Pi (no PyTorch needed).
+-e .

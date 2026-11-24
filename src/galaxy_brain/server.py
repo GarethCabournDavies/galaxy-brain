@@ -1,0 +1,190 @@
+"""Exhibit server: serves the draw and display pages and runs the network.
+
+Pages:
+  /          touchscreen drawing page
+  /display   big-screen neural network animation
+  /collect   labelled drawing collection for training (only with --collect)
+
+The pages talk over one WebSocket hub (/ws). A drawing submitted from the
+touchscreen is classified, every layer's activations are broadcast to the
+displays, and the touchscreen stays locked until a display reports that its
+animation has finished (or a timeout passes).
+"""
+import argparse
+import asyncio
+import json
+import logging
+import os
+import time
+import uuid
+from pathlib import Path
+
+import numpy as np
+import onnxruntime as ort
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from . import synth
+from .classes import CLASSES
+from .model import LAYER_NAMES
+from .preprocess import decode_data_url, to_input
+
+log = logging.getLogger("galaxy_brain.server")
+ROOT = Path(__file__).resolve().parents[2]
+WEB = Path(__file__).resolve().parent / "web"
+BUSY_TIMEOUT = 25.0  # seconds before the touchscreen unlocks if no display replies
+
+
+class Classifier:
+    def __init__(self, model_dir):
+        model_dir = Path(model_dir)
+        self.session = ort.InferenceSession(str(model_dir / "galaxy_brain.onnx"), providers=["CPUExecutionProvider"])
+        self.meta = json.loads((model_dir / "meta.json").read_text())
+        log.info("loaded model from %s", model_dir)
+
+    def __call__(self, grid):
+        conv1, conv2, dense, logits = self.session.run(LAYER_NAMES, {"input": grid[None, None].astype(np.float32)})
+        z = logits[0] - logits[0].max()
+        probs = np.exp(z) / np.exp(z).sum()
+
+        def norm(a):
+            # Scale each layer to 0..1 so its brightest unit glows fully on screen.
+            m = float(a.max())
+            return np.round(a / m if m > 0 else a, 3).tolist()
+
+        return {
+            "input": np.round(grid, 3).tolist(),
+            "conv1": norm(conv1[0]),
+            "conv2": norm(conv2[0]),
+            "dense": norm(dense[0]),
+            "probs": np.round(probs, 4).tolist(),
+            "classes": self.meta["classes"],
+            "prediction": self.meta["classes"][int(probs.argmax())],
+        }
+
+
+class Hub:
+    """Tracks connected pages and whether an animation is currently playing."""
+
+    def __init__(self):
+        self.clients = {}  # websocket -> role
+        self.busy_until = 0.0
+
+    @property
+    def busy(self):
+        return time.monotonic() < self.busy_until
+
+    async def send(self, role, message):
+        for ws, r in list(self.clients.items()):
+            if r == role:
+                try:
+                    await ws.send_json(message)
+                except Exception:  # client vanished mid-send
+                    self.clients.pop(ws, None)
+
+    async def set_busy(self, busy):
+        self.busy_until = time.monotonic() + BUSY_TIMEOUT if busy else 0.0
+        await self.send("draw", {"type": "state", "busy": busy})
+        if busy:
+            asyncio.get_running_loop().call_later(BUSY_TIMEOUT + 0.1, lambda: asyncio.ensure_future(self._expire()))
+
+    async def _expire(self):
+        if self.busy_until and not self.busy:
+            log.debug("busy timeout reached, unlocking touchscreen")
+            await self.set_busy(False)
+
+
+class Sample(BaseModel):
+    label: str
+    image: str
+
+
+def create_app(model_dir, collect_dir=None, visitor_log=None):
+    app = FastAPI(title="Galaxy Brain")
+    clf = Classifier(model_dir)
+    hub = Hub()
+    rng = np.random.default_rng()
+
+    page = lambda name: (lambda: FileResponse(WEB / name))  # noqa: E731
+    app.get("/")(page("draw.html"))
+    app.get("/display")(page("display.html"))
+    app.mount("/static", StaticFiles(directory=WEB), name="static")
+
+    @app.get("/collect")
+    def collect_page():
+        if collect_dir is None:
+            raise HTTPException(404, "collection disabled; start the server with --collect")
+        return FileResponse(WEB / "collect.html")
+
+    @app.post("/api/collect")
+    def collect(sample: Sample):
+        if collect_dir is None or sample.label not in CLASSES:
+            raise HTTPException(400, "collection disabled or unknown label")
+        out = Path(collect_dir) / sample.label
+        out.mkdir(parents=True, exist_ok=True)
+        decode_data_url(sample.image).save(out / f"{int(time.time())}_{uuid.uuid4().hex[:6]}.png")
+        return {"saved": True, "count": len(list(out.glob("*.png")))}
+
+    @app.get("/api/meta")
+    def meta():
+        return clf.meta
+
+    @app.get("/api/demo")
+    def demo():
+        """Classify a random synthetic sketch, for the display's attract mode."""
+        label = CLASSES[rng.integers(len(CLASSES))]
+        return clf(to_input(synth.render(label, rng)))
+
+    @app.websocket("/ws")
+    async def ws_endpoint(ws: WebSocket, role: str = "draw"):
+        await ws.accept()
+        hub.clients[ws] = role
+        log.info("%s connected (%d clients)", role, len(hub.clients))
+        if role == "draw":
+            await ws.send_json({"type": "state", "busy": hub.busy})
+        try:
+            while True:
+                msg = await ws.receive_json()
+                if msg.get("type") == "submit" and role == "draw" and not hub.busy:
+                    img = decode_data_url(msg["image"])
+                    result = clf(to_input(img))
+                    log.info("classified drawing as %s (%.0f%%)", result["prediction"], 100 * max(result["probs"]))
+                    if visitor_log:
+                        Path(visitor_log).mkdir(parents=True, exist_ok=True)
+                        img.save(Path(visitor_log) / f"{int(time.time())}_{result['prediction']}.png")
+                    await hub.set_busy(True)
+                    await hub.send("display", {"type": "result", **result})
+                    if not any(r == "display" for r in hub.clients.values()):
+                        await hub.set_busy(False)
+                elif msg.get("type") == "done" and role == "display":
+                    await hub.set_busy(False)
+        except WebSocketDisconnect:
+            pass
+        finally:
+            hub.clients.pop(ws, None)
+            log.info("%s disconnected", role)
+
+    return app
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description="Run the Galaxy Brain exhibit server.")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8000)))
+    p.add_argument("--model", type=Path, default=ROOT / "model")
+    p.add_argument("--collect", action="store_true", help="enable the /collect training-data page")
+    p.add_argument("--data", type=Path, default=ROOT / "data" / "drawings")
+    p.add_argument("--log-visitors", type=Path, default=None,
+                   help="save visitor drawings here (only with visitor consent)")
+    p.add_argument("-v", "--verbose", action="store_true")
+    args = p.parse_args(argv)
+    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    import uvicorn
+    app = create_app(args.model, args.data if args.collect else None, args.log_visitors)
+    uvicorn.run(app, host=args.host, port=args.port)
+
+
+if __name__ == "__main__":
+    main()

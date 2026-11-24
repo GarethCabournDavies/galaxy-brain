@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Galaxy Brain: draw</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+  <div>
+    <h1 class="title">Draw a <span>galaxy</span>!</h1>
+    <p class="hint">Pick a shape from the cards, draw it here, then watch the big screen.</p>
+  </div>
+  <div class="pad">
+    <canvas id="pad"></canvas>
+    <div class="timer" id="timer"></div>
+    <div class="overlay" id="busy">🧠 Thinking…<small>Watch the big screen!</small></div>
+  </div>
+  <div class="bar">
+    <button class="secondary" id="clear">Clear</button>
+    <button id="done" disabled>Done!</button>
+  </div>
+</div>
+<script type="module">
+import { Sketchpad, connect } from "/static/js/sketchpad.js";
+
+const AUTO_SUBMIT_MS = 2500;  // submit after this long with no new strokes
+const IDLE_CLEAR_MS = 30000;  // wipe an abandoned drawing
+const $ = (id) => document.getElementById(id);
+let autoTimer, idleTimer;
+
+const pad = new Sketchpad($("pad"), { onStroke: armTimers });
+const link = connect("draw", (msg) => {
+  if (msg.type !== "state") return;
+  pad.enabled = !msg.busy;
+  $("busy").classList.toggle("show", msg.busy);
+  if (!msg.busy) reset();
+});
+
+function armTimers() {
+  $("done").disabled = false;
+  clearTimeout(autoTimer); clearTimeout(idleTimer);
+  const bar = $("timer");
+  bar.style.transition = "none"; bar.style.width = "0";
+  requestAnimationFrame(() => { bar.style.transition = `width ${AUTO_SUBMIT_MS}ms linear`; bar.style.width = "100%"; });
+  autoTimer = setTimeout(submit, AUTO_SUBMIT_MS);
+  idleTimer = setTimeout(reset, IDLE_CLEAR_MS);
+}
+function stopTimers() {
+  clearTimeout(autoTimer); clearTimeout(idleTimer);
+  $("timer").style.transition = "none"; $("timer").style.width = "0";
+}
+function reset() { stopTimers(); pad.clear(); $("done").disabled = true; }
+function submit() {
+  stopTimers();
+  if (pad.empty) return;
+  if (link.send({ type: "submit", image: pad.dataURL() })) {
+    pad.enabled = false;
+    $("busy").classList.add("show");
+  }
+}
+$("clear").onclick = reset;
+$("done").onclick = submit;
+// Pause the auto-submit countdown while the visitor is mid-stroke.
+$("pad").addEventListener("pointerdown", stopTimers);
+</script>
+</body>
+</html>
