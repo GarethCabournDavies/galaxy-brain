@@ -6,10 +6,10 @@
 <!-- One A4 page. -->
 <style>
   @page { size: A4; margin: 11mm 13mm; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1a1c33; max-width: 182mm; margin: 0 auto; line-height: 1.38; font-size: 10pt; }
-  h1 { color: #b8560f; font-size: 22pt; margin: 0 0 2mm; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1a1c33; max-width: 182mm; margin: 0 auto; line-height: 1.33; font-size: 9.6pt; }
+  h1 { color: #b8560f; font-size: 20pt; margin: 0 0 1.5mm; }
   h2 { color: #3b2a7a; font-size: 12.5pt; margin: 3.5mm 0 1mm; }
-  .lede { font-size: 12pt; }
+  .lede { font-size: 11pt; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
   .box { background: #f3f1fb; border-radius: 3mm; padding: 3mm 4mm; }
   .flow { display: flex; gap: 2mm; align-items: center; justify-content: space-between; margin: 3mm 0; font-size: 9.5pt; text-align: center; }
@@ -18,6 +18,8 @@
   .logos { display: flex; gap: 8mm; align-items: center; margin-top: 4mm; }
   .logos img { height: 12mm; }
   small { color: #555; }
+  .try { display: flex; gap: 4mm; align-items: center; }
+  .try img { width: 22mm; height: 22mm; flex: none; }
 </style>
 </head>
 <body>
@@ -70,8 +72,12 @@ yourself.</p>
   </div>
 </div>
 
-<div class="box" style="margin-top:4mm"><b>Try it for real:</b> go to <b>galaxyzoo.org</b> and classify
-real Euclid galaxies. Your answers help train the next Zoobot.</div>
+<div class="box try" style="margin-top:4mm">
+  <img src="site-qr.svg" alt="QR code for the Galaxy Brain website">
+  <div><b>Play Galaxy Brain at home:</b> <b>icg-innovation.github.io/galaxy-brain</b><br>
+  <b>Classify real galaxies:</b> go to <b>galaxyzoo.org</b> and sort real Euclid galaxies.
+  Your answers help train the next Zoobot.</div>
+</div>
 
 <div class="logos">
   <img src="../src/galaxy_brain/web/assets/logos/euclid.png" alt="Euclid" onerror="this.remove()">

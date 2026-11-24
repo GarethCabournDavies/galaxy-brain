@@ -20,8 +20,11 @@
   ol { margin: 0; padding-left: 5mm; font-size: 11pt; line-height: 1.35; }
   .fact { font-size: 10pt; line-height: 1.35; color: #e6e3ff; margin: 0; }
   .credit { margin-top: auto; font-size: 6.5pt; color: #8a8fb8; }
-  .intro p { font-size: 12pt; line-height: 1.45; margin: 0; }
+  .intro p { font-size: 11pt; line-height: 1.4; margin: 0; }
   .intro .big { font-size: 28pt; font-weight: 800; color: #fcb045; line-height: 1.1; }
+  .home { display: flex; gap: 4mm; align-items: center; font-size: 10pt; line-height: 1.35; }
+  .home img { width: 24mm; height: 24mm; flex: none; }
+  .home b { color: #fcb045; }
   svg path, svg ellipse, svg circle, svg line { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
   svg .dot { fill: #fff; }
 </style>
@@ -37,6 +40,10 @@
       spots curves and shapes, then see which galaxy it thinks you drew and how sure it is.</p>
     <p>Astronomers use networks like this to sort millions of real galaxies photographed by
       the Euclid space telescope.</p>
+    <div class="home">
+      <img src="site-qr-light.svg" alt="QR code for the Galaxy Brain website">
+      <div><b>Try it at home!</b><br>icg-innovation.github.io/galaxy-brain</div>
+    </div>
     <p class="credit">Galaxy photos: ESA/Euclid/Euclid Consortium/NASA, Euclid DR1. Galaxies chosen using Zoobot, trained on Galaxy Zoo volunteers' classifications.</p>
   </section>
 
