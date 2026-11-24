@@ -81,23 +81,9 @@ were not in the training set.
 
 ## Raspberry Pi deployment
 
-Hardware: a Pi 5 driving two HDMI outputs, with a USB-HID touchscreen
-(10 to 15 inches) and a TV.
-
-```bash
-git clone <your fork> ~/galaxy-brain && cd ~/galaxy-brain
-python3 -m venv .venv && .venv/bin/pip install -r requirements-pi.txt
-sudo cp deploy/galaxy-brain.service /etc/systemd/system/
-sudo systemctl enable --now galaxy-brain
-mkdir -p ~/.config/autostart && cp deploy/galaxy-brain-kiosk.desktop ~/.config/autostart/
-```
-
-`deploy/kiosk.sh` waits for the server, then opens two full-screen Chromium
-windows, one per display, and reopens them if they close. Set `TOUCH_X` and
-`TV_X` to the left edge of each display in the desktop layout. `wlr-randr`
-shows these on Wayland, `xrandr` on X11. On Wayland compositors that ignore
-`--window-position`, move each window once, or switch the Pi to X11 with
-`raspi-config`.
+Hardware: a Pi 5 driving two HDMI outputs, with a USB-HID touchscreen and a
+TV. Full step-by-step stand setup, event checklist and troubleshooting:
+**[docs/pi-setup.md](docs/pi-setup.md)**.
 
 ## Options
 
