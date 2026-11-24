@@ -12,9 +12,7 @@ from torch import nn
 
 from .classes import CLASSES
 
-DENSE_SIZES = [32, 24, 16, 12]
-DENSE_NAMES = [f"dense{i + 1}" for i in range(len(DENSE_SIZES))]
-LAYER_NAMES = ["conv1", "conv2", *DENSE_NAMES, "logits"]
+from .layers import DENSE_SIZES, LAYER_NAMES  # noqa: F401  (re-exported for export.py)
 
 
 class GalaxyBrain(nn.Module):

@@ -30,7 +30,7 @@ from pydantic import BaseModel
 
 from . import synth
 from .classes import CLASSES, GALAXY_CLASSES, decide
-from .model import LAYER_NAMES
+from .layers import LAYER_NAMES
 from .preprocess import decode_data_url, to_input
 
 log = logging.getLogger("galaxy_brain.server")
