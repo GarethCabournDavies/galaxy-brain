@@ -240,11 +240,15 @@ function drawRun(now) {
 }
 
 function pickImage(name, r) {
-  // Choose once per run so the picture doesn't flicker between frames.
+  // A random photo of the predicted class for every run (weighted, so
+  // favourites appear more often), chosen once so it doesn't flicker.
   const list = galaxyImages[name] || [];
   if (!list.length) return null;
-  if (r.imageIndex === undefined) r.imageIndex = Math.floor(Math.random() * list.length);
-  return list[r.imageIndex % list.length];
+  if (r.image === undefined) {
+    let x = Math.random() * list.reduce((t, im) => t + im.weight, 0);
+    r.image = list.find((im) => (x -= im.weight) < 0) || list[list.length - 1];
+  }
+  return r.image;
 }
 
 function drawVerdict(r, best, a) {
@@ -349,7 +353,7 @@ for (const [c, entries] of Object.entries(listing)) {
   galaxyImages[c] = [];
   for (const e of entries) {
     const img = new Image();
-    img.onload = () => galaxyImages[c].push(Object.assign(img, { credit: e.credit }));
+    img.onload = () => galaxyImages[c].push(Object.assign(img, { credit: e.credit, weight: e.weight || 1 }));
     img.src = e.url;
   }
 }

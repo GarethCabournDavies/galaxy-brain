@@ -109,6 +109,7 @@ def list_galaxy_images(url_prefix="static/assets/galaxies"):
         out.setdefault(path.parent.name, []).append({
             "url": f"{url_prefix}/{rel}",
             "credit": credits.get(rel, {}).get("credit", ""),
+            "weight": credits.get(rel, {}).get("weight", 1),
         })
     return out
 

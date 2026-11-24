@@ -70,5 +70,50 @@
   "dec": -50.366934,
   "zoobot_confidence": 0.989,
   "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
+ },
+ "cat/cosmo-bow-tie.jpg": {
+  "class": "cat",
+  "credit": "Cosmo the cat",
+  "weight": 3
+ },
+ "cat/cosmo-face.jpg": {
+  "class": "cat",
+  "credit": "Cosmo the cat",
+  "weight": 1
+ },
+ "cat/cosmo-all-stretched-out.jpg": {
+  "class": "cat",
+  "credit": "Cosmo the cat",
+  "weight": 1
+ },
+ "cat/cosmo-on-the-floor.jpg": {
+  "class": "cat",
+  "credit": "Cosmo the cat",
+  "weight": 1
+ },
+ "cat/cosmo-look-at-that-claw.jpg": {
+  "class": "cat",
+  "credit": "Cosmo the cat",
+  "weight": 1
+ },
+ "cat/cosmo-nos.jpg": {
+  "class": "cat",
+  "credit": "Cosmo the cat",
+  "weight": 1
+ },
+ "cat/cosmo-he-doesn-t-want-to-talk-to-you.jpg": {
+  "class": "cat",
+  "credit": "Cosmo the cat",
+  "weight": 1
+ },
+ "cat/cosmo-indignity.jpg": {
+  "class": "cat",
+  "credit": "Cosmo the cat",
+  "weight": 1
+ },
+ "cat/cosmo-curious.jpg": {
+  "class": "cat",
+  "credit": "Cosmo the cat",
+  "weight": 1
  }
 }

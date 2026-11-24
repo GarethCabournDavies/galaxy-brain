@@ -156,8 +156,35 @@ def _cat_face(rng, strokes, w, h):
                 strokes.append(np.array([[side * w * 0.25, h * 0.25], [side * w * 1.3, y + rng.normal(0, 0.03)]]))
 
 
+def cat_side(rng):
+    """Side-on cartoon cat: long body, head with pointy ears at one end, legs and a tail."""
+    bw, bh = rng.uniform(0.22, 0.3), rng.uniform(0.1, 0.16)
+    hr = rng.uniform(0.1, 0.15)
+    hx, hy = -bw - hr * 0.5, -bh * 0.6
+    strokes = [_ellipse(rng, bw, bh), _ellipse(rng, hr, hr * 0.9, hx, hy)]
+    ear_h = rng.uniform(0.06, 0.12)
+    for dx in (-0.6, 0.3):
+        strokes.append(np.array([[hx + dx * hr, hy - hr * 0.6], [hx + (dx + 0.2) * hr, hy - hr - ear_h],
+                                 [hx + (dx + 0.6) * hr, hy - hr * 0.7]]))
+    if rng.random() < 0.7:  # eye
+        strokes.append(np.array([[hx - hr * 0.3, hy - hr * 0.1], [hx - hr * 0.28, hy - hr * 0.1]]))
+    if rng.random() < 0.6:  # whiskers sticking out of the face
+        for k in range(rng.integers(2, 4)):
+            strokes.append(np.array([[hx - hr * 0.5, hy + hr * 0.2], [hx - hr * 2.0, hy + hr * (0.0 + 0.25 * k)]]))
+    if rng.random() < 0.85:  # legs
+        for lx in (-0.6, -0.25, 0.3, 0.65):
+            strokes.append(np.array([[lx * bw, bh * 0.7], [lx * bw, bh + rng.uniform(0.1, 0.16)]]))
+    # Tail, curling up from the back end.
+    t = np.linspace(0, 1, 30)
+    curl = rng.choice([-1, 1])
+    strokes.append(np.stack([bw + 0.2 * t, -0.05 - 0.3 * t ** 1.5 * curl * -1 + 0.05 * np.sin(6 * t)], 1))
+    return strokes
+
+
 def cat(rng):
-    """Cartoon cat: a face with pointy ears, or a sitting cat with a tail."""
+    """Cartoon cat: a face with pointy ears, a sitting cat with a tail, or a side-on cat."""
+    if rng.random() < 0.4:
+        return cat_side(rng)
     w, h = 0.36, 0.36 * rng.uniform(0.75, 1.0)
     ear_h = rng.uniform(0.12, 0.28)
     ear_w = rng.uniform(0.2, 0.45)
@@ -197,7 +224,9 @@ def render(label, rng, size=CANVAS):
     tilt = MAX_TILT.get(label, math.pi)
     angle = rng.uniform(-tilt, tilt)
     rot = np.array([[math.cos(angle), -math.sin(angle)], [math.sin(angle), math.cos(angle)]])
-    flip = np.diag([1, -1]) if label not in MAX_TILT and rng.random() < 0.5 else np.eye(2)
+    # Mirror half the drawings: any way for galaxies, left-right only for
+    # upright classes (a cat can face either way but not upside down).
+    flip = (np.diag([-1, 1]) if label in MAX_TILT else np.diag([1, -1])) if rng.random() < 0.5 else np.eye(2)
     scale = rng.uniform(0.55, 0.9) * size
     offset = size / 2 + rng.uniform(-0.1, 0.1, 2) * size
     width = int(rng.integers(3, 9))
