@@ -11,11 +11,17 @@ kind of galaxy it thinks was drawn and how sure it is.
 | Class | How to draw it | Real example |
 |---|---|---|
 | Elliptical | an oval, maybe with inner contours | M87 |
-| Spiral | centre blob plus 2 or more curving arms | M51 (Whirlpool) |
-| Barred spiral | straight bar, arms from its ends | NGC 1300 |
+| Spiral | centre blob plus 2 or more curving arms (barred spirals count too) | M51 (Whirlpool) |
 | Edge-on disk | thin flat lens, often with a central bulge | M104 (Sombrero) |
 | Ring | circle with a dot in the middle | Hoag's Object |
-| Irregular | lumpy blob, no neat shape | Large Magellanic Cloud |
+
+Two more outputs are left off the handout cards: a secret **cat**, and
+**other**, trained on random blobs and scribbles. Any answer the network is
+50% sure of or less is shown as "???". The verdict card shows a real Euclid
+DR1 galaxy of the predicted type (see `scripts/fetch_euclid.py`).
+
+Printable handouts live in `handout/`: galaxy cards (four A6 cards per A4
+sheet) and a one-page explainer about Galaxy Zoo, Euclid and Portsmouth.
 
 ## How it works
 
@@ -31,7 +37,7 @@ touchscreen ──draw──► server (Raspberry Pi) ──activations──►
   unlocks when the display reports it has finished, or after 25 s.
 - **Model** (`src/galaxy_brain/model.py`): a deliberately tiny CNN whose every
   unit is shown on screen. Input 28×28 → conv 8 → conv 16 → dense 32 → 6
-  classes. The ONNX export returns every layer's activations.
+  outputs. The ONNX export returns every layer's activations.
 - **Preprocessing** (`src/galaxy_brain/preprocess.py`): shared by training and
   the server. It crops to the ink, pads to a square, and shrinks to 28×28.
 - **Display** (`web/js/display.js`): renders on a canvas at 1920×1080 design
@@ -105,9 +111,11 @@ shows these on Wayland, `xrandr` on X11. On Wayland compositors that ignore
 
 ## Verdict-card images
 
-Put one photo per class in `src/galaxy_brain/web/assets/galaxies/`, named
-`<class>.jpg`. See the README in that folder for naming and credits. The card
-works without them.
+`scripts/fetch_euclid.py` picks the clearest examples of each class from the
+Euclid DR1 Zoobot morphology catalogue, cuts them out of the MER mosaics
+(VIS, NISP Y and H) and saves colour JPEGs with a `credits.json`. It needs
+`astroquery`. DR1's Zoobot ring column is empty, so the ring class has no
+image and its card shows text only.
 
 ## Tests
 
