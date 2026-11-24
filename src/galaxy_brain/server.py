@@ -3,6 +3,8 @@
 Pages:
   /          touchscreen drawing page
   /display   big-screen neural network animation
+  /play      one-window version: draw and watch on the same screen, with
+             the network running in the browser (also the static web build)
   /collect   labelled drawing collection for training (only with --collect)
 
 The pages talk over one WebSocket hub (/ws). A drawing submitted from the
@@ -96,6 +98,21 @@ class Hub:
             await self.set_busy(False)
 
 
+def list_galaxy_images(url_prefix="static/assets/galaxies"):
+    """List real galaxy photos per class with their credit lines."""
+    root = WEB / "assets" / "galaxies"
+    credits_path = root / "credits.json"
+    credits = json.loads(credits_path.read_text()) if credits_path.exists() else {}
+    out = {}
+    for path in sorted(root.glob("*/*.jpg")):
+        rel = f"{path.parent.name}/{path.name}"
+        out.setdefault(path.parent.name, []).append({
+            "url": f"{url_prefix}/{rel}",
+            "credit": credits.get(rel, {}).get("credit", ""),
+        })
+    return out
+
+
 class Sample(BaseModel):
     label: str
     image: str
@@ -110,7 +127,10 @@ def create_app(model_dir, collect_dir=None, visitor_log=None):
     page = lambda name: (lambda: FileResponse(WEB / name))  # noqa: E731
     app.get("/")(page("draw.html"))
     app.get("/display")(page("display.html"))
+    app.get("/play")(page("play.html"))
     app.mount("/static", StaticFiles(directory=WEB), name="static")
+    # The one-window play page runs this same model in the browser.
+    app.mount("/model", StaticFiles(directory=Path(model_dir)), name="model")
 
     @app.get("/collect")
     def collect_page():
@@ -133,18 +153,7 @@ def create_app(model_dir, collect_dir=None, visitor_log=None):
 
     @app.get("/api/galaxy-images")
     def galaxy_images():
-        """List real galaxy photos per class with their credit lines."""
-        root = WEB / "assets" / "galaxies"
-        credits_path = root / "credits.json"
-        credits = json.loads(credits_path.read_text()) if credits_path.exists() else {}
-        out = {}
-        for path in sorted(root.glob("*/*.jpg")):
-            rel = f"{path.parent.name}/{path.name}"
-            out.setdefault(path.parent.name, []).append({
-                "url": f"/static/assets/galaxies/{rel}",
-                "credit": credits.get(rel, {}).get("credit", ""),
-            })
-        return out
+        return list_galaxy_images()
 
     @app.get("/api/demo")
     def demo():

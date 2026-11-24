@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Galaxy Brain: draw</title>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="static/style.css">
 </head>
 <body>
 <div class="app">
@@ -21,14 +21,14 @@
     <button class="secondary" id="clear">Clear</button>
     <button id="done" disabled>Done!</button>
     <div class="logos">
-      <img src="/static/assets/logos/euclid.png" alt="Euclid" onerror="this.remove()">
-      <img src="/static/assets/logos/zooniverse.png" alt="Zooniverse" onerror="this.remove()">
-      <img src="/static/assets/logos/uop.png" alt="University of Portsmouth" onerror="this.remove()">
+      <img src="static/assets/logos/euclid.png" alt="Euclid" onerror="this.remove()">
+      <img src="static/assets/logos/zooniverse.png" alt="Zooniverse" onerror="this.remove()">
+      <img src="static/assets/logos/uop.png" alt="University of Portsmouth" onerror="this.remove()">
     </div>
   </div>
 </div>
 <script type="module">
-import { Sketchpad, connect } from "/static/js/sketchpad.js";
+import { Sketchpad, connect } from "./static/js/sketchpad.js";
 
 const AUTO_SUBMIT_MS = 2500;  // submit after this long with no new strokes
 const IDLE_CLEAR_MS = 30000;  // wipe an abandoned drawing

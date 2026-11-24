@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Galaxy Brain: collect</title>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="static/style.css">
 </head>
 <body>
 <div class="app">
@@ -20,17 +20,17 @@
   </div>
 </div>
 <script type="module">
-import { Sketchpad } from "/static/js/sketchpad.js";
+import { Sketchpad } from "./static/js/sketchpad.js";
 const $ = (id) => document.getElementById(id);
 const pad = new Sketchpad($("pad"));
-const meta = await (await fetch("/api/meta")).json();
+const meta = await (await fetch("api/meta")).json();
 for (const c of meta.classes) $("label").add(new Option(meta.info[c].name, c));
 const show = () => ($("label-name").textContent = meta.info[$("label").value].name.toLowerCase());
 $("label").onchange = show; show();
 $("clear").onclick = () => pad.clear();
 $("save").onclick = async () => {
   if (pad.empty) return;
-  const r = await fetch("/api/collect", { method: "POST", headers: { "Content-Type": "application/json" },
+  const r = await fetch("api/collect", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ label: $("label").value, image: pad.dataURL() }) });
   const j = await r.json();
   $("status").textContent = r.ok ? `Saved: ${j.count} ${$("label").value} drawings so far` : "Save failed";

@@ -1,7 +1,13 @@
 // Big-screen visualisation: replays one forward pass of the network slowly,
 // layer by layer, colouring each unit by its activation (inferno colour map),
 // then shows the class probabilities and a verdict card.
-import { connect } from "/static/js/sketchpad.js";
+import { connect } from "./sketchpad.js";
+import { getDemo, getGalaxyImages, getMeta } from "./source.js";
+
+// On the exhibit's /display page results arrive over the WebSocket. On the
+// one-window play page (<canvas data-link="local">) the page calls
+// window.galaxyBrain.show(result) itself.
+const LOCAL = document.getElementById("screen").dataset.link === "local";
 
 const W = 1920, H = 1080;            // design resolution; scaled to the screen
 const IDLE_DEMO_MS = 15000;           // attract-mode demo interval when nobody draws
@@ -119,7 +125,7 @@ function drawRun(now) {
   // Header
   text("Galaxy Brain", 60, 70, 64, "#fcb045", "left", 800);
   text(phase >= 0 ? PHASES[phase][0] : "✨ Decision!", 60, 135, 36, "#c9c6ee", "left", 600);
-  if (r.demo) text("Demo · draw your own galaxy on the touchscreen!", W - 60, 135, 30, "#b14aed", "right");
+  if (r.demo) text(canvas.dataset.demo || "Demo · draw your own galaxy on the touchscreen!", W - 60, 135, 30, "#b14aed", "right");
   drawLogos(W - 60, 40, 70);
 
   // Layer labels
@@ -280,7 +286,7 @@ function wrap(str, x, y, maxW, size) {
 // Partner logos, right-aligned in a row; any file that is missing is skipped.
 const LOGOS = ["euclid", "zooniverse", "uop"].map((name) => {
   const img = new Image();
-  img.src = `/static/assets/logos/${name}.png`;
+  img.src = `static/assets/logos/${name}.png`;
   return img;
 });
 function drawLogos(right, top, height) {
@@ -297,15 +303,17 @@ function drawLogos(right, top, height) {
 function drawIdle(now) {
   drawLogos(W / 2 + 170, H - 200, 110);
   text("Galaxy Brain", W / 2, H / 2 - 80, 120, "#fcb045", "center", 800);
-  text("Draw a galaxy on the touchscreen and watch a neural network think!", W / 2, H / 2 + 40, 40, "#c9c6ee", "center", 500);
+  text(canvas.dataset.idle || "Draw a galaxy on the touchscreen and watch a neural network think!", W / 2, H / 2 + 40, 40, "#c9c6ee", "center", 500);
 }
 
 // --- main loop ---------------------------------------------------------------
 function loop(now) {
-  const scale = Math.min(innerWidth / W, innerHeight / H);
-  canvas.width = innerWidth * devicePixelRatio; canvas.height = innerHeight * devicePixelRatio;
+  // Fit the 1920x1080 design into whatever box the canvas occupies.
+  const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  const scale = Math.min(cw / W, ch / H);
+  canvas.width = cw * devicePixelRatio; canvas.height = ch * devicePixelRatio;
   ctx.setTransform(scale * devicePixelRatio, 0, 0, scale * devicePixelRatio,
-    ((innerWidth - W * scale) / 2) * devicePixelRatio, ((innerHeight - H * scale) / 2) * devicePixelRatio);
+    ((cw - W * scale) / 2) * devicePixelRatio, ((ch - H * scale) / 2) * devicePixelRatio);
   background(now);
   if (run && meta) {
     if (drawRun(now)) {
@@ -320,17 +328,23 @@ function loop(now) {
 }
 
 async function demo() {
-  const r = await (await fetch("/api/demo")).json();
+  const r = await getDemo();
   if (!run) run = { ...r, demo: true, start: performance.now() };
 }
 
-const link = connect("display", (msg) => {
-  if (msg.type === "result") run = { ...msg, demo: false, start: performance.now() };
+const startRun = (result, instant = false) => {
+  // Instant runs skip straight to the end, with every layer already lit.
+  const skip = instant ? PHASES.reduce((t, [, d]) => t + d, 0) : 0;
+  run = { ...result, demo: false, start: performance.now() - skip };
+};
+const link = LOCAL ? { send: () => false } : connect("display", (msg) => {
+  if (msg.type === "result") startRun(msg);
 });
+window.galaxyBrain = { show: startRun };
 
-meta = await (await fetch("/api/meta")).json();
+meta = await getMeta();
 // Real Euclid images per class (see scripts/fetch_euclid.py); a class with none just shows text.
-const listing = await (await fetch("/api/galaxy-images")).json();
+const listing = await getGalaxyImages();
 for (const [c, entries] of Object.entries(listing)) {
   galaxyImages[c] = [];
   for (const e of entries) {

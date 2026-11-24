@@ -136,25 +136,53 @@ def other(rng):
     return strokes
 
 
-def cat(rng):
-    """Cartoon cat face: round head, pointy ears, eyes, nose and whiskers."""
-    w, h = 0.36, 0.36 * rng.uniform(0.8, 1.0)
-    strokes = [_ellipse(rng, w, h)]
-    ear_h = rng.uniform(0.15, 0.25)
-    for side in (-1, 1):
-        x0 = side * w * 0.85
-        strokes.append(np.array([[x0, -h * 0.5], [side * w * 0.7, -h - ear_h], [side * w * 0.2, -h * 0.95]]))
-        ex = side * w * 0.4
-        if rng.random() < 0.5:
-            strokes.append(_ellipse(rng, 0.04, 0.05, ex, -h * 0.15, n=20))
-        else:
-            strokes.append(np.array([[ex - 0.01, -h * 0.15], [ex + 0.01, -h * 0.15]]))
-        for k in range(rng.integers(2, 4)):  # whiskers
-            y = h * (0.2 + 0.12 * k)
-            strokes.append(np.array([[side * w * 0.25, h * 0.25], [side * w * 1.3, y + rng.normal(0, 0.03)]]))
-    strokes.append(_ellipse(rng, 0.04, 0.03, 0, h * 0.2, n=16))  # nose
-    if rng.random() < 0.6:  # "w" mouth
+def _cat_face(rng, strokes, w, h):
+    """Optional eyes, nose, mouth and whiskers, in the many ways people draw them."""
+    if rng.random() < 0.85:  # eyes
+        for side in (-1, 1):
+            ex = side * w * 0.4
+            if rng.random() < 0.5:
+                strokes.append(_ellipse(rng, 0.04, 0.05, ex, -h * 0.15, n=20))
+            else:
+                strokes.append(np.array([[ex - 0.01, -h * 0.15], [ex + 0.01, -h * 0.15]]))
+    if rng.random() < 0.7:  # nose
+        strokes.append(_ellipse(rng, 0.04, 0.03, 0, h * 0.2, n=16))
+    if rng.random() < 0.5:  # "w" mouth
         strokes.append(np.array([[-0.1, h * 0.35], [-0.05, h * 0.45], [0, h * 0.35], [0.05, h * 0.45], [0.1, h * 0.35]]))
+    if rng.random() < 0.6:  # whiskers
+        for side in (-1, 1):
+            for k in range(rng.integers(1, 4)):
+                y = h * (0.2 + 0.12 * k)
+                strokes.append(np.array([[side * w * 0.25, h * 0.25], [side * w * 1.3, y + rng.normal(0, 0.03)]]))
+
+
+def cat(rng):
+    """Cartoon cat: a face with pointy ears, or a sitting cat with a tail."""
+    w, h = 0.36, 0.36 * rng.uniform(0.75, 1.0)
+    ear_h = rng.uniform(0.12, 0.28)
+    ear_w = rng.uniform(0.2, 0.45)
+    if rng.random() < 0.5:
+        # Head and ears drawn as one continuous outline: round the bottom from
+        # the right ear to the left one, up over both ears, back to the start.
+        t = np.linspace(-0.2 * math.pi, 1.2 * math.pi, 70)
+        body = np.stack([w * np.cos(t), h * np.sin(t)], 1)
+        top = np.array([
+            [-w * 0.8, -h - ear_h], [-w * (0.8 - ear_w), -h * 0.75],
+            [w * (0.8 - ear_w), -h * 0.75], [w * 0.8, -h - ear_h], body[0],
+        ])
+        strokes = [np.vstack([body, top])]
+    else:
+        strokes = [_ellipse(rng, w, h)]
+        for side in (-1, 1):
+            x0 = side * w * 0.85
+            strokes.append(np.array([[x0, -h * 0.5], [side * w * (0.9 - ear_w / 2), -h - ear_h], [side * w * (0.85 - ear_w), -h * 0.95]]))
+    _cat_face(rng, strokes, w, h)
+    if rng.random() < 0.3:
+        # Sitting body under the head, with a curly tail.
+        strokes.append(_ellipse(rng, w * 1.1, h * 1.2, 0, h + h * 1.1, start=-0.35 * math.pi, sweep=1.7 * math.pi))
+        t = np.linspace(0, 1, 30)
+        strokes.append(np.stack([w * 1.1 + 0.25 * t, h * 2.1 - 0.4 * t ** 2], 1))
+        strokes = [s * 0.6 + np.array([0, -0.15]) for s in strokes]  # fit the whole cat
     return strokes
 
 

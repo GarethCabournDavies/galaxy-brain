@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en" data-mode="server">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galaxy Brain</title>
+<meta name="description" content="Draw a galaxy and watch a neural network decide what it is.">
+<link rel="stylesheet" href="static/style.css">
+<style>
+  html, body { overflow: auto; touch-action: auto; }
+  .play { display: grid; grid-template-columns: minmax(280px, 1fr) 2.2fr; grid-template-rows: auto 1fr auto;
+    gap: 16px; padding: 16px; min-height: 100vh; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: clamp(24px, 3.4vw, 40px); color: var(--accent); }
+  header p { margin: 0; color: var(--muted); flex: 1 1 260px; }
+  header .logos { margin-left: auto; }
+  .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .side .pad { aspect-ratio: 1; touch-action: none; }
+  .side .bar { justify-content: flex-start; }
+  .side button { font-size: 20px; padding: 0.55em 1.3em; }
+  .mode { display: flex; border: 2px solid var(--muted); border-radius: 999px; overflow: hidden; width: fit-content; }
+  .mode button { border-radius: 0; background: transparent; color: var(--ink); font-size: 16px; padding: 0.5em 1em; }
+  .mode button[aria-pressed="true"] { background: var(--accent2); color: #fff; }
+  .screen { position: relative; aspect-ratio: 16 / 9; width: 100%; align-self: start; border-radius: 20px;
+    overflow: hidden; border: 2px solid #262b55; }
+  .screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .help { color: var(--muted); font-size: 15px; line-height: 1.45; margin: 0; }
+  .help b { color: var(--ink); }
+  footer { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+  footer a { color: var(--accent); }
+  #status { color: var(--muted); min-height: 1.4em; margin: 0; }
+  @media (max-width: 800px) {
+    .play { grid-template-columns: 1fr; }
+    .screen { order: -1; }
+  }
+</style>
+<!-- ONNX Runtime Web runs the network in this browser; drawings are never uploaded. -->
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+</head>
+<body>
+<div class="play">
+  <header>
+    <h1>Galaxy Brain</h1>
+    <p>Draw a galaxy and watch a neural network decide what it is.</p>
+    <div class="logos">
+      <img src="static/assets/logos/euclid.png" alt="Euclid" onerror="this.remove()">
+      <img src="static/assets/logos/zooniverse.png" alt="Zooniverse" onerror="this.remove()">
+      <img src="static/assets/logos/uop.png" alt="University of Portsmouth" onerror="this.remove()">
+    </div>
+  </header>
+
+  <div class="side">
+    <div class="pad"><canvas id="pad"></canvas><div class="timer" id="timer"></div></div>
+    <div class="bar">
+      <button class="secondary" id="clear">Clear</button>
+      <button id="done" disabled>Classify!</button>
+    </div>
+    <div class="mode" role="group" aria-label="Speed">
+      <button id="slow" aria-pressed="true">Watch it think</button>
+      <button id="fast" aria-pressed="false">Instant answer</button>
+    </div>
+    <p id="status"></p>
+    <p class="help">Try drawing an <b>elliptical</b> (an oval), a <b>spiral</b> (a blob with curling arms),
+      an <b>edge-on</b> galaxy (a long flat oval with a bulge) or a <b>ring</b> (a circle with a dot in the middle).
+      Draw something else and see what happens…</p>
+  </div>
+
+  <div class="screen">
+    <canvas id="screen" data-link="local" data-idle="Draw a galaxy in the box and watch a neural network think!"
+      data-demo="Demo · draw your own galaxy!"></canvas>
+  </div>
+
+  <footer>
+    The network runs entirely in your browser: your drawing is never uploaded.
+    Galaxy photos: ESA/Euclid/Euclid Consortium/NASA, Euclid DR1, chosen with Zoobot morphologies trained on
+    <a href="https://www.zooniverse.org/projects/zookeeper/galaxy-zoo">Galaxy Zoo</a> volunteers' classifications.
+    Made by the University of Portsmouth Institute of Cosmology and Gravitation.
+  </footer>
+</div>
+
+<script type="module">
+import { Sketchpad } from "./static/js/sketchpad.js";
+import { getMeta } from "./static/js/source.js";
+import { classify, loadModel, toInput } from "./static/js/classifier.js";
+import "./static/js/display.js";
+
+const AUTO_SUBMIT_MS = 2000;  // classify after this long with no new strokes
+const $ = (id) => document.getElementById(id);
+ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+
+let instant = false, timer;
+const meta = await getMeta();
+const pad = new Sketchpad($("pad"), { onStroke: arm });
+$("status").textContent = "Loading the neural network…";
+loadModel().then(() => ($("status").textContent = ""), (e) => ($("status").textContent = `Could not load the network: ${e.message}`));
+
+function arm() {
+  $("done").disabled = false;
+  clearTimeout(timer);
+  const bar = $("timer");
+  bar.style.transition = "none"; bar.style.width = "0";
+  requestAnimationFrame(() => { bar.style.transition = `width ${AUTO_SUBMIT_MS}ms linear`; bar.style.width = "100%"; });
+  timer = setTimeout(submit, AUTO_SUBMIT_MS);
+}
+function stop() { clearTimeout(timer); $("timer").style.transition = "none"; $("timer").style.width = "0"; }
+async function submit() {
+  stop();
+  if (pad.empty) return;
+  const result = await classify(toInput(pad.clean), meta);
+  window.galaxyBrain.show(result, instant);
+}
+function setMode(fast) {
+  instant = fast;
+  $("fast").setAttribute("aria-pressed", fast);
+  $("slow").setAttribute("aria-pressed", !fast);
+}
+$("clear").onclick = () => { stop(); pad.clear(); $("done").disabled = true; };
+$("done").onclick = submit;
+$("slow").onclick = () => setMode(false);
+$("fast").onclick = () => setMode(true);
+$("pad").addEventListener("pointerdown", stop);
+</script>
+</body>
+</html>

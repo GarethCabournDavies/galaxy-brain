@@ -29,4 +29,4 @@ galaxy-brain-train = "galaxy_brain.train:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-galaxy_brain = ["web/*", "web/js/*", "web/assets/galaxies/*"]
+galaxy_brain = ["web/*", "web/js/*", "web/assets/*/*", "web/assets/galaxies/*/*"]

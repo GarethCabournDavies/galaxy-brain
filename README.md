@@ -79,6 +79,23 @@ The reported accuracy is measured on held-out *synthetic* sketches. Before
 trusting the model at an event, check it against drawings from people who
 were not in the training set.
 
+## Web version
+
+`/play` (and the static web build) puts the drawing pad and the network display
+side by side in one browser window. Visitors can choose **Watch it think**
+(the full slow-motion run) or **Instant answer**. The network runs in the
+browser with ONNX Runtime Web, so drawings are never uploaded and no server
+is needed:
+
+```bash
+.venv/bin/python scripts/build_static.py          # writes site/
+python3 -m http.server -d site 8124               # preview at http://127.0.0.1:8124
+```
+
+`.github/workflows/pages.yml` builds and publishes `site/` with GitHub Pages
+when run by hand from the Actions tab. It needs Pages enabled, with "GitHub
+Actions" as the source. On a private repository that needs a paid GitHub plan.
+
 ## Raspberry Pi deployment
 
 Hardware: a Pi 5 driving two HDMI outputs, with a USB-HID touchscreen and a
