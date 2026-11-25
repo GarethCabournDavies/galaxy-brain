@@ -20,8 +20,11 @@ Two more outputs are left off the handout cards: a secret **cat**, and
 50% sure of or less is shown as "???". The verdict card shows a real Euclid
 DR1 galaxy of the predicted type (see `scripts/fetch_euclid.py`).
 
-Printable handouts live in `handout/`: galaxy cards (four A6 cards per A4
-sheet) and a one-page explainer about Galaxy Zoo, Euclid and Portsmouth.
+Printable handouts live in `handout/`. `galaxy-cards.pdf` has two A4 pages
+of A6 cards: page 1 is the four shape cards (print a few sets for the stand),
+page 2 is four copies of the take-away explainer card (print as many as
+needed). `galaxy-zoo.pdf` is a one-page explainer about Galaxy Zoo, Euclid
+and Portsmouth.
 `handout/example-shapes.png` shows examples of the training sketches for each
 galaxy shape.
 
