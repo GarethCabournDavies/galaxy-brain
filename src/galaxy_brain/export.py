@@ -1,10 +1,10 @@
 """Export a trained model to ONNX with every layer's activations as outputs.
 
-Writes ``galaxy_brain.onnx`` and ``meta.json``: class names plus, for every
-pair of neighbouring dense layers (and the last dense layer -> outputs), each
-target neuron's strongest positive incoming connections. The display draws
-these as wires and sends signal dots along them in proportion to
-(source activation x weight).
+Writes ``galaxy_brain.onnx`` and ``meta.json``: class names plus the full
+weight matrices between neighbouring thinking layers (and the last thinking
+layer -> outputs). For each drawing the display works out which connections
+actually pushed each neuron on (orange lines) or off (purple lines): the
+sending neuron's activation times the connection's weight.
 """
 import json
 import logging
@@ -16,7 +16,6 @@ from .classes import CLASSES, HIDDEN_CLASSES, INFO, OTHER, THRESHOLD
 from .model import LAYER_NAMES
 
 log = logging.getLogger(__name__)
-EDGES_PER_TARGET = 3
 
 
 class _AllLayers(torch.nn.Module):
@@ -38,15 +37,8 @@ def export(model, out_dir, extra=None):
         input_names=["input"], output_names=LAYER_NAMES, opset_version=17, dynamo=False,
     )
     weights = [layer.weight.detach() for layer in model.dense[1:]] + [model.out.weight.detach()]
-    dense_edges = []
-    for w in weights:  # w: (targets, sources)
-        edges = []
-        for k in range(w.shape[0]):
-            for j in w[k].argsort(descending=True)[:EDGES_PER_TARGET].tolist():
-                if w[k, j] > 0:
-                    edges.append([j, k, round(float(w[k, j]), 4)])
-        dense_edges.append(edges)
-    meta = {"classes": CLASSES, "hidden": HIDDEN_CLASSES, "other": OTHER, "threshold": THRESHOLD, "info": INFO, "dense_edges": dense_edges, **(extra or {})}
+    dense_weights = [[[round(float(v), 3) for v in row] for row in w] for w in weights]  # each: targets x sources
+    meta = {"classes": CLASSES, "hidden": HIDDEN_CLASSES, "other": OTHER, "threshold": THRESHOLD, "info": INFO, "dense_weights": dense_weights, **(extra or {})}
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=1))
     log.info("exported %s and meta.json", onnx_path)
     return onnx_path

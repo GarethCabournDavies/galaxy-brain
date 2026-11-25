@@ -230,25 +230,43 @@ function drawRun(now) {
     });
   }
 
-  // Thinking layers: each column fires in turn. Wires and dots follow the
-  // strongest real connections (from meta.dense_edges), scaled by signal =
-  // sender activation x weight.
+  // Thinking layers: each layer fires in turn. Lines are worked out for this
+  // drawing: for every neuron, the inputs that pushed it on hardest (orange,
+  // "yes" votes) and the one that pushed it off hardest (purple, "no" vote),
+  // where a push is the sending neuron's activation times the connection's
+  // weight. A dark dot with an orange line was outvoted by its purple one.
   const sub = (l) => Math.min(1, Math.max(0, p[3] * nCols - l));
-  const layerEdges = meta.dense_edges.map((edges, l) => {
-    const to = l + 1 < nCols ? (k) => dPos[l + 1][k] : (k) => oPos[rowOf[k]];
-    return scaleTo1(edges.map(([j, k, w]) => [...dPos[l][j], ...to(k), r.dense[l][j] * w]));
+  r.flow = r.flow || meta.dense_weights.map((Wt, l) => {
+    const acts = r.dense[l], out = [];
+    Wt.forEach((row, k) => {
+      const pushes = row.map((w, j) => [j, acts[j] * w]);
+      const yes = pushes.filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]).slice(0, 2);
+      const no = pushes.filter(([, c]) => c < 0).sort((a, b) => a[1] - b[1]).slice(0, 1);
+      for (const [j, c] of [...yes, ...no]) out.push([j, k, c]);
+    });
+    const biggest = Math.max(...out.map(([, , c]) => Math.abs(c)), 1e-6);
+    // How strongly each receiving neuron ended up firing (0..1). Orange lines
+    // into neurons that ended up dark are dimmed: they were outvoted, and the
+    // purple line shows by what.
+    const fired = l + 1 < r.dense.length ? r.dense[l + 1] : r.probs.map((q) => q / Math.max(...r.probs));
+    return out.map(([j, k, c]) => [j, k, (c > 0 ? 0.15 + 0.85 * fired[k] : 1) * c / biggest]);  // -1..1
   });
-  layerEdges.forEach((edges, l) => {
+  const flowLines = r.flow.map((edges, l) => {
+    const to = l + 1 < nCols ? (k) => dPos[l + 1][k] : (k) => oPos[rowOf[k]];
+    return edges.filter(([, , c]) => Math.abs(c) > 0.04).map(([j, k, c]) => [...dPos[l][j], ...to(k), c]);
+  });
+  flowLines.forEach((edges, l) => {
     const show = l + 1 < nCols ? ease(sub(l + 1)) : ease(p[4]);
-    for (const [x0, y0, x1, y1, s] of edges) {
-      const a = Math.max(0.04, s * show);
-      ctx.strokeStyle = s * show > 0.05 ? `rgba(252,176,69,${a})` : "rgba(140,145,210,0.05)";
-      ctx.lineWidth = 1 + 2.5 * s * show;
+    for (const [x0, y0, x1, y1, c] of edges) {
+      const s = Math.abs(c) * show;
+      if (s <= 0.01) continue;
+      ctx.strokeStyle = c > 0 ? `rgba(252,176,69,${Math.max(0.08, s)})` : `rgba(177,74,237,${Math.max(0.08, 0.85 * s)})`;
+      ctx.lineWidth = c > 0 ? 1 + 2.5 * s : 1 + 2 * s;
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
     }
   });
   signals(c2ToD1, sub(0), 1);
-  layerEdges.forEach((edges, l) => signals(edges, l + 1 < nCols ? sub(l + 1) : p[4], 2));
+  flowLines.forEach((edges, l) => signals(edges.filter((e) => e[4] > 0), l + 1 < nCols ? sub(l + 1) : p[4], 2));
 
   r.dense.forEach((layer, l) => layer.forEach((a, i) => {
     const local = ease(sub(l) * 1.4 - (i / layer.length) * 0.4);

@@ -48,7 +48,10 @@ touchscreen ──draw──► server (Raspberry Pi) ──activations──►
 - **Display** (`web/js/display.js`): renders on a canvas, left to right at
   1920×1080 on wide screens and top to bottom at 1080×1920 on tall ones
   (portrait monitors, phones held upright, narrow side-by-side windows),
-  chosen from the screen's shape. Activations use the inferno colour map, which is perceptually uniform
+  chosen from the screen's shape. Lines between thinking neurons are worked
+  out for each drawing: orange for the inputs that pushed a neuron on, purple
+  for the one that pushed it off hardest (activation × weight, using the full
+  weights exported in `meta.json`). Activations use the inferno colour map, which is perceptually uniform
   and colour-blind safe. When nobody has drawn for 15 s, it plays demo runs on
   a loop (attract mode).
 
