@@ -140,7 +140,8 @@ Euclid DR1 Zoobot morphology catalogue, cuts them out of the MER mosaics
 
 DR1's Zoobot ring column is empty, so ring galaxies come from
 `scripts/find_rings.py`, which scores face-on disks for ring-like light and
-writes a contact sheet; confirmed rings (`data/ring_candidates/confirmed.json`)
+writes a contact sheet. The rings confirmed by eye are listed in
+`training_data/rings_confirmed.json` (object IDs, positions and scores); they
 are traced for training and passed to `fetch_euclid.py --from-json` for
 photos. The cat photos (Cosmo and Smokey) are in `assets/galaxies/cat/`.
 

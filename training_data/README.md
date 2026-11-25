@@ -1,5 +1,8 @@
 # Training data
 
+`rings_confirmed.json` lists the Euclid DR1 ring galaxies confirmed by eye
+from `scripts/find_rings.py` candidates (DR1's Zoobot ring column is empty).
+
 `traced/<class>/` holds crude line drawings of real Euclid DR1 galaxies, made
 by `scripts/trace_euclid.py`. Each galaxy is chosen and labelled with the DR1
 Zoobot morphology catalogue, then traced from its VIS image: outline, bright

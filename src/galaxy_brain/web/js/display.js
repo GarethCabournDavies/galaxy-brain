@@ -329,7 +329,10 @@ function loop(now) {
   background(now);
   if (run && meta) {
     if (drawRun(now)) {
-      if (!run.demo) link.send({ type: "done" });
+      if (!run.demo) {
+        link.send({ type: "done" });
+        window.dispatchEvent(new Event("galaxybrain:done"));  // the play page listens for this
+      }
       run = null; lastActivity = now;
     }
   } else {

@@ -42,16 +42,29 @@
   .shapes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .shape { background: var(--panel); border: 2px solid #262b55; border-radius: 16px; padding: 10px;
     display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; }
-  .shape svg, .shape img { width: 100%; aspect-ratio: 1; border-radius: 10px; background: #05060f; object-fit: cover; }
+  .shape svg, .shape img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 10px;
+    background: #05060f; object-fit: cover; }
+  .shape > * { min-width: 0; }
   .shape svg * { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
   .shape svg .dot { fill: #fff; }
   .shape h3 { grid-column: 1 / -1; margin: 0; font-size: 17px; color: var(--accent); }
   .shape p { grid-column: 1 / -1; margin: 0; color: #d9d6f5; font-size: 14px; line-height: 1.4; }
   .shape small { display: block; text-align: center; color: var(--muted); font-size: 11px; }
+  .again, .rotate { display: none; }
+  .screen-wrap { display: contents; }
+  @media (max-width: 800px) and (orientation: portrait) { .rotate { display: block; } }
+  /* Phones: one thing at a time. The pad shows while drawing; on Classify
+     the network animation takes its place, then the pad comes back. */
   @media (max-width: 800px) {
     .play { grid-template-columns: 1fr; }
-    .screen { order: -1; }
     .shapes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .shape small { font-size: 9px; }
+    .shape p { font-size: 13px; }
+    .screen-wrap { display: none; }
+    .play.result .screen-wrap { display: flex; flex-direction: column; gap: 12px; }
+    .play.result .side { display: none; }
+    .again { display: block; align-self: center; }
+    .rotate { color: var(--muted); font-size: 14px; text-align: center; margin: 0; }
   }
 </style>
 <!-- ONNX Runtime Web runs the network in this browser; drawings are never uploaded. -->
@@ -114,9 +127,13 @@
     <p class="help">Or draw something that isn't a galaxy and see what happens…</p>
   </div>
 
-  <div class="screen">
-    <canvas id="screen" data-link="local" data-idle="Draw a galaxy in the box and watch a neural network think!"
-      data-demo="Demo · draw your own galaxy!"></canvas>
+  <div class="screen-wrap" id="screen-wrap">
+    <div class="screen">
+      <canvas id="screen" data-link="local" data-idle="Draw a galaxy in the box and watch a neural network think!"
+        data-demo="Demo · draw your own galaxy!"></canvas>
+    </div>
+    <p class="rotate">Turn your phone sideways for a bigger view.</p>
+    <button class="again" id="again">Draw another</button>
   </div>
 
   <section class="about">
@@ -192,7 +209,22 @@ async function submit() {
   if (pad.empty) return;
   const result = await classify(toInput(pad.clean), meta);
   window.galaxyBrain.show(result, instant);
+  if (phone.matches) {
+    // Show the animation where the pad was.
+    document.querySelector(".play").classList.add("result");
+    $("screen-wrap").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
+// On phones the animation replaces the pad; this brings the pad back.
+const phone = matchMedia("(max-width: 800px)");
+function backToDrawing() {
+  if (!document.querySelector(".play").classList.contains("result")) return;
+  document.querySelector(".play").classList.remove("result");
+  stop(); pad.clear(); $("done").disabled = true;
+  document.querySelector(".side").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("again").onclick = backToDrawing;
+window.addEventListener("galaxybrain:done", backToDrawing);
 function setMode(fast) {
   instant = fast;
   $("fast").setAttribute("aria-pressed", fast);
