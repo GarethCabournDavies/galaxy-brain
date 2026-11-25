@@ -80,8 +80,12 @@ def query(euclid, adql):
     return job.get_results()
 
 
-def candidates(euclid, label, n, pool=3000):
-    """Rank a pool of prefiltered galaxies by Zoobot vote fraction; return the top n."""
+def candidates(euclid, label, n, pool=3000, prefer_large=True, min_radius=None, max_radius=300):
+    """Rank a pool of prefiltered galaxies by Zoobot vote fraction; return the top n.
+
+    With prefer_large, the biggest of the confident examples come first (best
+    for display photos); otherwise the most confident come first.
+    """
     # Missing values are NaN, which the archive treats as larger than every
     # number, so the prefilter's columns get an explicit finite upper bound.
     # Other answers may be missing (Zoobot leaves some questions blank); those
@@ -93,7 +97,8 @@ def candidates(euclid, label, n, pool=3000):
     rows = query(euclid, (
         f"SELECT TOP {pool} object_id, flux_radius, {', '.join(COLUMNS)} "
         "FROM dr1.mer_morphology_wide_survey "
-        f"WHERE flux_radius BETWEEN {MIN_RADIUS.get(label, 40)} AND 300 AND {finite} AND {PREFILTER[label]}"
+        f"WHERE flux_radius BETWEEN {min_radius or MIN_RADIUS.get(label, 40)} AND {max_radius} "
+        f"AND {finite} AND {PREFILTER[label]}"
     ))
     frac = {}
     for cols in QUESTIONS.values():
@@ -106,7 +111,8 @@ def candidates(euclid, label, n, pool=3000):
     # most structure in a small picture.
     size = np.asarray(rows["flux_radius"], float)
     confident = conf >= min(0.9, np.sort(conf)[-n] if len(conf) >= n else 0)
-    best = [i for i in np.argsort(-(confident * size + conf))[:n] if conf[i] > 0]
+    order = np.argsort(-(confident * size + conf)) if prefer_large else np.argsort(-conf)
+    best = [i for i in order[:n] if conf[i] > 0]
     if not best:
         return []
     ids = ", ".join(str(int(rows["object_id"][i])) for i in best)

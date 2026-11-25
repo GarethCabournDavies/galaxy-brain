@@ -1,7 +1,10 @@
 """Train the network on synthetic sketches plus any collected drawings, then export.
 
-Collected drawings live in ``data/drawings/<class>/*.png`` (written by the
-server's /collect page). Each epoch they are re-augmented with random
+Real drawings come from three places: ``data/drawings/<class>/*.png``
+(written by the server's /collect page), ``training_data/traced/<class>/``
+(Euclid galaxies traced by scripts/trace_euclid.py) and Quick, Draw! doodles
+in ``data/quickdraw/`` (cats, and everyday objects as "other"); 15% of them
+are held back to measure accuracy on real drawings. Each epoch they are re-augmented with random
 rotation, flips, scaling and stroke thickness (galaxies have no "up"; cats only
 tilt a little), and roughened with blur, gaps and stray marks. Label smoothing
 keeps the network from being 100% sure of anything.
@@ -9,6 +12,7 @@ keeps the network from being 100% sure of anything.
 Usage: galaxy-brain-train [--epochs N] [--synthetic-per-class N] [--out model/]
 """
 import argparse
+import json
 import logging
 import math
 from pathlib import Path
@@ -69,44 +73,122 @@ def roughen(img, rng):
 
 
 def load_collected(root):
-    """Return a list of (greyscale image, class index) for collected drawings."""
-    items = []
+    """Return {class index: [greyscale images]} for drawings saved in class folders.
+
+    Used for drawings from the /collect page (data/drawings/) and for traced
+    Euclid galaxies (training_data/traced/).
+    """
+    pools = {}
     for idx, name in enumerate(CLASSES):
         for path in sorted((root / name).glob("*.png")):
             grey = to_grey(Image.open(path))
-            items.append((Image.fromarray((grey * 255).astype(np.uint8)), idx))
-    log.info("loaded %d collected drawings from %s", len(items), root)
-    return items
+            pools.setdefault(idx, []).append(Image.fromarray((grey * 255).astype(np.uint8)))
+    log.info("loaded %d drawings from %s", sum(map(len, pools.values())), root)
+    return pools
 
 
-def make_dataset(rng, n_synth, collected, copies):
+# Quick, Draw! categories (Google, CC BY 4.0) used as training data: real
+# people's doodles of cats, and of everyday things that are neither galaxies
+# nor cats, which teach the network to answer "???".
+QUICKDRAW = {"cat": "cat", "house": "other", "car": "other", "tree": "other", "fish": "other",
+             "smiley_face": "other", "star": "other", "flower": "other", "bicycle": "other"}
+
+
+def load_quickdraw(root, rng, per_category=None):
+    """Return {class index: [images]} rendered from Quick, Draw! ndjson strokes.
+
+    Only drawings that Quick, Draw!'s own classifier recognised are used, which
+    filters out most wrong or unfinished doodles.
+    """
+    per_category = per_category or {"cat": 2500}
+    pools = {}
+    for name, label in QUICKDRAW.items():
+        path = root / f"{name}.ndjson"
+        if not path.exists():
+            continue
+        keep = []
+        with path.open() as f:
+            for line in f:
+                rec = json.loads(line)
+                if rec.get("recognized"):
+                    keep.append(rec["drawing"])
+        limit = per_category.get(name, 400)
+        for strokes in keep[:limit]:
+            img = Image.new("L", (160, 160), 0)
+            d = ImageDraw.Draw(img)
+            width = int(rng.integers(3, 8))
+            for xs, ys in strokes:  # coordinates are already scaled to 0..255
+                pts = [(12 + x * 136 / 255, 12 + y * 136 / 255) for x, y in zip(xs, ys)]
+                d.line(pts, fill=255, width=width, joint="curve") if len(pts) > 1 else d.point(pts, 255)
+            pools.setdefault(CLASSES.index(label), []).append(img)
+        log.info("quickdraw %s: %d recognised drawings, using %d as %s", name, len(keep), min(limit, len(keep)), label)
+    return pools
+
+
+def merge(*pools):
+    out = {}
+    for p in pools:
+        for idx, imgs in p.items():
+            out.setdefault(idx, []).extend(imgs)
+    return out
+
+
+def split(pools, rng, frac=0.15):
+    """Hold back a fraction of every real-drawing pool for validation."""
+    train, val = {}, {}
+    for idx, imgs in pools.items():
+        order = rng.permutation(len(imgs))
+        k = int(len(imgs) * frac)
+        val[idx] = [imgs[i] for i in order[:k]]
+        train[idx] = [imgs[i] for i in order[k:]]
+    return train, val
+
+
+def make_dataset(rng, n_synth, pools, copies):
+    """Synthetic sketches for every class, plus augmented real drawings.
+
+    Each class gets n_synth synthetic sketches and, if it has real drawings,
+    up to n_synth augmented ones (at most `copies` per drawing).
+    """
     xs, ys = [], []
     for idx, name in enumerate(CLASSES):
         for _ in range(n_synth):
             img = synth.render(name, rng)
             xs.append(to_input(roughen(img, rng) if rng.random() < 0.6 else img))
             ys.append(idx)
-    for img, idx in collected:
-        for _ in range(copies):
-            xs.append(to_input(roughen(augment(img, rng, CLASSES[idx]), rng)))
+        imgs = pools.get(idx, [])
+        for i in rng.integers(0, len(imgs), min(n_synth, len(imgs) * copies)) if imgs else []:
+            xs.append(to_input(roughen(augment(imgs[i], rng, name), rng)))
             ys.append(idx)
     x = torch.tensor(np.stack(xs))[:, None]
     return x, torch.tensor(ys)
 
 
-def train(epochs, n_synth, data_dir, copies, seed):
+def real_dataset(pools):
+    xs, ys = [], []
+    for idx, imgs in pools.items():
+        for img in imgs:
+            xs.append(to_input(img))
+            ys.append(idx)
+    return torch.tensor(np.stack(xs))[:, None], torch.tensor(ys)
+
+
+def train(epochs, n_synth, data_dirs, quickdraw_dir, copies, seed):
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
-    collected = load_collected(data_dir)
-    x_val, y_val = make_dataset(np.random.default_rng(seed + 1), max(50, n_synth // 5), [], 0)
+    real = merge(*(load_collected(d) for d in data_dirs), load_quickdraw(quickdraw_dir, rng))
+    real, real_val = split(real, rng)
+    x_val, y_val = make_dataset(np.random.default_rng(seed + 1), max(50, n_synth // 5), {}, 0)
+    x_rval, y_rval = real_dataset(real_val) if any(real_val.values()) else (None, None)
     model = GalaxyBrain()
     opt = torch.optim.Adam(model.parameters(), lr=2e-3, weight_decay=1e-4)
     # Label smoothing: the target for the right class is 0.85, not 1, so the
     # network learns to hedge instead of being 100% sure of everything.
     loss_fn = nn.CrossEntropyLoss(label_smoothing=0.15)
+    stats = {}
     for epoch in range(epochs):
         # Fresh synthetic samples and augmentations every epoch limit overfitting.
-        x, y = make_dataset(rng, n_synth, collected, copies)
+        x, y = make_dataset(rng, n_synth, real, copies)
         model.train()
         perm = torch.randperm(len(x))
         total = 0.0
@@ -119,9 +201,13 @@ def train(epochs, n_synth, data_dir, copies, seed):
             total += loss.item() * len(b)
         model.eval()
         with torch.no_grad():
-            acc = (model(x_val).argmax(1) == y_val).float().mean().item()
-        log.info("epoch %d: loss %.3f, synthetic val acc %.1f%%", epoch + 1, total / len(x), 100 * acc)
-    return model, acc
+            stats["val_accuracy"] = round((model(x_val).argmax(1) == y_val).float().mean().item(), 4)
+            if x_rval is not None:
+                stats["real_val_accuracy"] = round((model(x_rval).argmax(1) == y_rval).float().mean().item(), 4)
+        log.info("epoch %d: loss %.3f, synthetic val %.1f%%, held-out real drawings %s", epoch + 1, total / len(x),
+                 100 * stats["val_accuracy"],
+                 f"{100 * stats['real_val_accuracy']:.1f}%" if "real_val_accuracy" in stats else "n/a")
+    return model, stats
 
 
 def main(argv=None):
@@ -129,14 +215,18 @@ def main(argv=None):
     p.add_argument("--epochs", type=int, default=28)
     p.add_argument("--synthetic-per-class", type=int, default=600)
     p.add_argument("--copies", type=int, default=8, help="augmented copies per collected drawing per epoch")
-    p.add_argument("--data", type=Path, default=ROOT / "data" / "drawings")
+    p.add_argument("--data", type=Path, nargs="*",
+                   default=[ROOT / "data" / "drawings", ROOT / "training_data" / "traced"],
+                   help="folders of real drawings, one subfolder per class")
+    p.add_argument("--quickdraw", type=Path, default=ROOT / "data" / "quickdraw",
+                   help="folder of Quick, Draw! <category>.ndjson files")
     p.add_argument("--out", type=Path, default=ROOT / "model")
     p.add_argument("--seed", type=int, default=0)
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    model, acc = train(args.epochs, args.synthetic_per_class, args.data, args.copies, args.seed)
+    model, stats = train(args.epochs, args.synthetic_per_class, args.data, args.quickdraw, args.copies, args.seed)
     from .export import export
-    export(model, args.out, extra={"val_accuracy": round(acc, 4)})
+    export(model, args.out, extra=stats)
 
 
 if __name__ == "__main__":

@@ -8,5 +8,5 @@ The display picks a random image from the predicted class's folder for every
 run; a class with no images just shows text. An optional `weight` in
 `credits.json` makes an image come up more often (default 1).
 
-`cat/` holds photos of Cosmo, the secret cat, with all metadata removed. Euclid images are credited
+`cat/` holds photos of Cosmo and Smokey, the secret cats, with all metadata removed. Euclid images are credited
 "ESA/Euclid/Euclid Consortium/NASA".

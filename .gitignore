@@ -7,3 +7,6 @@ data/drawings/
 data/visitor_log/
 work/
 site/
+data/euclid_cache/
+data/quickdraw/
+data/*.log

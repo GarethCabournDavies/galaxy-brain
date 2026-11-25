@@ -1,0 +1,26 @@
+# Training data
+
+`traced/<class>/` holds crude line drawings of real Euclid DR1 galaxies, made
+by `scripts/trace_euclid.py`. Each galaxy is chosen and labelled with the DR1
+Zoobot morphology catalogue, then traced from its VIS image: outline, bright
+centre and any extra structure such as spiral arms. Euclid data:
+ESA/Euclid/Euclid Consortium/NASA.
+
+Not committed (re-create with the commands below):
+
+- `data/quickdraw/` holds part of Google's
+  [Quick, Draw! dataset](https://github.com/googlecreativelab/quickdraw-dataset)
+  (CC BY 4.0): real people's doodles of cats, plus houses, cars, trees, fish,
+  smiley faces, stars, flowers and bicycles, which train the "???" answer.
+  Only doodles Quick, Draw! itself recognised are used.
+
+  ```bash
+  mkdir -p data/quickdraw
+  for c in cat house car tree fish "smiley face" star flower bicycle; do
+    n=1048575; [ "$c" = cat ] && n=3145727
+    f="data/quickdraw/$(echo $c | tr ' ' _).ndjson"
+    curl -s -r 0-$n "https://storage.googleapis.com/quickdraw_dataset/full/simplified/$(echo $c | sed 's/ /%20/g').ndjson" | sed '$d' > "$f"
+  done
+  ```
+- `data/drawings/` holds drawings collected on the `/collect` page.
+- `data/euclid_cache/` caches the raw Euclid cutouts for re-tracing.

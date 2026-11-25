@@ -91,5 +91,30 @@
   "class": "cat",
   "credit": "Cosmo the cat",
   "weight": 1
+ },
+ "cat/smokey-in-a-tub.jpg": {
+  "class": "cat",
+  "credit": "Smokey the cat",
+  "weight": 1
+ },
+ "cat/smokey-standing.jpg": {
+  "class": "cat",
+  "credit": "Smokey the cat",
+  "weight": 1
+ },
+ "cat/smokey-stare.jpg": {
+  "class": "cat",
+  "credit": "Smokey the cat",
+  "weight": 1
+ },
+ "cat/smokey-rainy-window.jpg": {
+  "class": "cat",
+  "credit": "Smokey the cat",
+  "weight": 1
+ },
+ "cat/smokey-in-a-box.jpg": {
+  "class": "cat",
+  "credit": "Smokey the cat",
+  "weight": 1
  }
 }

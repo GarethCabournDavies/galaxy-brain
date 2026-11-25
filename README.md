@@ -60,9 +60,17 @@ Open <http://127.0.0.1:8000/display> in one window and
 
 ## Training
 
-The repository ships a model trained on procedurally generated sketches
-(`src/galaxy_brain/synth.py`), so it works out of the box. Real drawings make
-it much better:
+The model learns from four sources:
+
+- procedurally generated sketches of every class (`src/galaxy_brain/synth.py`)
+- crude tracings of real Euclid DR1 galaxies labelled by Zoobot
+  (`training_data/traced/`, made by `scripts/trace_euclid.py`)
+- real people's doodles from Google's Quick, Draw! dataset (CC BY 4.0): cats,
+  and everyday objects for "???" (see `training_data/README.md`)
+- drawings collected on the `/collect` page
+
+15% of the real drawings are held back, and training reports accuracy on them
+as well as on synthetic sketches. To add your own drawings:
 
 1. Run the server with `--collect` and open <http://127.0.0.1:8000/collect>
    on the touchscreen.
