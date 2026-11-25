@@ -33,3 +33,6 @@ select { font: inherit; font-size: clamp(18px, 3vw, 28px); padding: 0.4em; borde
 .staff-box p { margin: 0; font-size: 18px; color: var(--muted); }
 .staff-box small { color: var(--muted); font-size: 14px; }
 .title { touch-action: none; -webkit-touch-callout: none; }
+.title { display: flex; align-items: center; justify-content: center; gap: 0.4em; }
+.title .brand { height: 1.6em; width: auto; pointer-events: none; }
+.title .words { color: inherit; }
