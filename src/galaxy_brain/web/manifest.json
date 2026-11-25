@@ -1,0 +1,14 @@
+{
+  "name": "Galaxy Brain",
+  "short_name": "Galaxy Brain",
+  "description": "Draw a galaxy and watch a neural network decide what it is.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#05060f",
+  "theme_color": "#05060f",
+  "icons": [
+    {"src": "/static/assets/logos/galaxy-brain.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}

@@ -6,6 +6,14 @@
 <title>Galaxy Brain: draw</title>
 <link rel="icon" href="static/assets/logos/galaxy-brain.svg" type="image/svg+xml">
 <link rel="stylesheet" href="static/style.css">
+<!-- Installable as a full-screen app: "Add to Home Screen" opens it with no browser controls. -->
+<link rel="manifest" href="static/manifest.json">
+<meta name="theme-color" content="#05060f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Galaxy Brain">
+<link rel="apple-touch-icon" href="static/assets/logos/galaxy-brain.svg">
 </head>
 <body>
 <div class="app">
@@ -77,6 +85,15 @@ function submit() {
   if (pad.empty) return;
   if (link.send({ type: "submit", image: pad.dataURL() })) lock("🧠 Thinking…", "Watch the big screen!");
 }
+// Go full screen on the first touch (browsers only allow it after a tap).
+// Installed as a home-screen app it is already full screen.
+document.addEventListener("pointerdown", () => {
+  const el = document.documentElement;
+  const request = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!document.fullscreenElement && !document.webkitFullscreenElement && request) {
+    request.call(el).catch?.(() => {});
+  }
+}, { capture: true });
 $("clear").onclick = reset;
 $("done").onclick = submit;
 // Pause the auto-submit countdown while the visitor is mid-stroke.

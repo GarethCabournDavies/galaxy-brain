@@ -202,13 +202,17 @@ using the hostname chosen in Raspberry Pi Imager (for example
 tablet, use the Pi's address from `hostname -I` (on the hotspot it is usually
 `http://10.42.0.1:8000/`).
 
-**4. Make each tablet kiosk-like:**
+**4. Make each tablet full screen and lock it to the page.** The page goes
+full screen on the first touch, but installing it as an app is more reliable
+because it never shows browser controls:
 
-- *iPad:* open the page in Safari, Share → Add to Home Screen, open it from
-  the home screen (full screen), then turn on Guided Access (Settings →
-  Accessibility) and triple-click to lock the tablet to the page.
-- *Android:* open the page in Chrome, ⋮ → Add to Home screen, open it from
-  there, and use Screen pinning (Settings → Security) to lock it.
+- *iPad:* open the page in Safari, Share → Add to Home Screen, and open
+  Galaxy Brain from the home screen (no Safari bars). Then turn on Guided
+  Access (Settings → Accessibility → Guided Access) and triple-click the top
+  button to lock the iPad to the app.
+- *Android:* open the page in Chrome, ⋮ → Add to Home screen (or Install
+  app), and open it from the home screen (full screen). Then use App pinning
+  (Settings → Security → App pinning) to lock it.
 - Turn off auto-lock or screen sleep, and keep the tablets charging.
 
 The tablets need no setup beyond a browser: the network runs on the Pi.
