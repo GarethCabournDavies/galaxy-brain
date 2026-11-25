@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mode="server">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
@@ -30,19 +30,44 @@
 </div>
 <script type="module">
 import { Sketchpad, connect } from "./static/js/sketchpad.js";
+import { STATIC, getMeta } from "./static/js/source.js";
 
 const AUTO_SUBMIT_MS = 2500;  // submit after this long with no new strokes
 const IDLE_CLEAR_MS = 30000;  // wipe an abandoned drawing
 const $ = (id) => document.getElementById(id);
 let autoTimer, idleTimer;
 
+const BUSY_TIMEOUT_MS = 25000;  // unlock even if no display window answers
+let busyTimer;
 const pad = new Sketchpad($("pad"), { onStroke: armTimers });
+function setBusy(busy) {
+  pad.enabled = !busy;
+  $("busy").classList.toggle("show", busy);
+  clearTimeout(busyTimer);
+  if (busy) busyTimer = setTimeout(() => setBusy(false), BUSY_TIMEOUT_MS);
+  else reset();
+}
+// With the server, it tells this page when to lock and unlock. In the static
+// build this page classifies the drawing itself and the display window says
+// "done" when its animation ends.
 const link = connect("draw", (msg) => {
-  if (msg.type !== "state") return;
-  pad.enabled = !msg.busy;
-  $("busy").classList.toggle("show", msg.busy);
-  if (!msg.busy) reset();
+  if (msg.type === "state") setBusy(msg.busy);
+  if (msg.type === "done") setBusy(false);
 });
+
+let classifier = null;
+if (STATIC) {
+  // ONNX Runtime Web runs the network in this browser window.
+  await new Promise((resolve, reject) => {
+    const tag = document.createElement("script");
+    tag.src = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js";
+    tag.onload = resolve; tag.onerror = reject;
+    document.head.append(tag);
+  });
+  ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
+  classifier = { ...(await import("./static/js/classifier.js")), meta: await getMeta() };
+  await classifier.loadModel();
+}
 
 function armTimers() {
   $("done").disabled = false;
@@ -58,10 +83,14 @@ function stopTimers() {
   $("timer").style.transition = "none"; $("timer").style.width = "0";
 }
 function reset() { stopTimers(); pad.clear(); $("done").disabled = true; }
-function submit() {
+async function submit() {
   stopTimers();
   if (pad.empty) return;
-  if (link.send({ type: "submit", image: pad.dataURL() })) {
+  if (classifier) {
+    const result = await classifier.classify(classifier.toInput(pad.clean), classifier.meta);
+    link.send({ type: "result", ...result });
+    setBusy(true);
+  } else if (link.send({ type: "submit", image: pad.dataURL() })) {
     pad.enabled = false;
     $("busy").classList.add("show");
   }

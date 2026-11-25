@@ -78,8 +78,18 @@ export class Sketchpad {
   dataURL() { return this.clean.toDataURL("image/png"); }
 }
 
-// WebSocket that reconnects forever, so pages survive server restarts at events.
+import { STATIC } from "./source.js";
+
+// Link between the draw and display pages. With the exhibit server it is a
+// WebSocket that reconnects forever, so pages survive server restarts. In the
+// static web build there is no server, so windows of the same browser talk
+// over a BroadcastChannel instead.
 export function connect(role, onMessage) {
+  if (STATIC) {
+    const channel = new BroadcastChannel("galaxy-brain");
+    channel.onmessage = (e) => { if (e.data.from !== role) onMessage(e.data); };
+    return { send: (msg) => (channel.postMessage({ ...msg, from: role }), true) };
+  }
   const api = { send: () => false };
   const open = () => {
     const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?role=${role}`);

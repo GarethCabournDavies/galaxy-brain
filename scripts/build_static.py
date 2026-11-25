@@ -6,6 +6,7 @@ ONNX Runtime Web, so no server is needed.
 
 Output (default ``site/``):
   index.html                 the play page in static mode
+  draw.html, display.html    two-window kiosk version (windows of one browser)
   static/                    styles, scripts, logos and Euclid galaxy images
   static/data/meta.json      class names, display text and network wiring
   static/data/galaxy-images.json
@@ -36,8 +37,11 @@ def build(out, model_dir, n_demos, seed=0):
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(WEB, out / "static", ignore=shutil.ignore_patterns("*.html", "README.md", "credits.json"))
-    page = (WEB / "play.html").read_text()
-    (out / "index.html").write_text(page.replace('data-mode="server"', 'data-mode="static"', 1))
+    # The one-window page is the front page; draw.html and display.html are the
+    # two-window kiosk version, linked within one browser.
+    for src, dest in (("play.html", "index.html"), ("draw.html", "draw.html"), ("display.html", "display.html")):
+        page = (WEB / src).read_text()
+        (out / dest).write_text(page.replace('data-mode="server"', 'data-mode="static"', 1))
     (out / "model").mkdir()
     shutil.copy(model_dir / "galaxy_brain.onnx", out / "model")
     data = out / "static" / "data"
