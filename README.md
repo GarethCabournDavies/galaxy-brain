@@ -136,8 +136,13 @@ troubleshooting:
 `scripts/fetch_euclid.py` picks the clearest examples of each class from the
 Euclid DR1 Zoobot morphology catalogue, cuts them out of the MER mosaics
 (VIS, NISP Y and H) and saves colour JPEGs with a `credits.json`. It needs
-`astroquery`. DR1's Zoobot ring column is empty, so the ring class has no
-image and its card shows text only.
+`astroquery`.
+
+DR1's Zoobot ring column is empty, so ring galaxies come from
+`scripts/find_rings.py`, which scores face-on disks for ring-like light and
+writes a contact sheet; confirmed rings (`data/ring_candidates/confirmed.json`)
+are traced for training and passed to `fetch_euclid.py --from-json` for
+photos. The cat photos (Cosmo and Smokey) are in `assets/galaxies/cat/`.
 
 ## Tests
 

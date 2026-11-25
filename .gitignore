@@ -1,13 +1,20 @@
+# Python and tooling
 .venv/
 __pycache__/
 *.egg-info/
 .pytest_cache/
-# Visitor drawings and collected training data stay local (consent/privacy).
+.claude/
+work/
+
+# Built static website (scripts/build_static.py)
+site/
+
+# Local data, never committed:
+# visitor drawings and collected training drawings (consent/privacy)
 data/drawings/
 data/visitor_log/
-work/
-site/
-data/euclid_cache/
+# downloaded or cached third-party data, re-creatable (see training_data/README.md)
 data/quickdraw/
-data/*.log
+data/euclid_cache/
 data/ring_candidates/
+data/*.log
