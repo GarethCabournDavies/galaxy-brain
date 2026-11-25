@@ -9,7 +9,8 @@ import { getDemo, getGalaxyImages, getMeta } from "./source.js";
 // window.galaxyBrain.show(result) itself.
 const LOCAL = document.getElementById("screen").dataset.link === "local";
 
-const W = 1920, H = 1080;            // design resolution; scaled to the screen
+// Design resolution, scaled to the screen; set from the layout each frame.
+let W = 1920, H = 1080;
 const IDLE_DEMO_MS = 15000;           // attract-mode demo interval when nobody draws
 const PHASES = [                      // [caption, duration ms]
   ["1 · Reading your drawing, pixel by pixel", 1800],
@@ -55,20 +56,46 @@ function mapImage(grid, reveal = 1) {
 }
 
 // --- layout ----------------------------------------------------------------
-const L = {
-  input: { x: 60, y: 330, s: 320 },
-  conv1: { x: 440, y: 230, cols: 2, rows: 4, s: 104, gap: 14 },
-  conv2: { x: 720, y: 250, cols: 4, rows: 4, s: 78, gap: 12 },
-  dense: { xs: [1150, 1240, 1330, 1420], y: 175, h: 760, r: 9 },
-  out:   { x: 1510, y: 250, h: 600, r: 22, bar: 240 },
+// Two layouts: the network flows left to right on wide screens (the TV) and
+// top to bottom on tall ones (a phone held upright). The canvas's shape picks
+// one each frame, so turning a phone switches between them.
+const LAYOUTS = {
+  landscape: {
+    W: 1920, H: 1080, portrait: false,
+    input: { x: 60, y: 330, s: 320 },
+    conv1: { x: 440, y: 230, cols: 2, rows: 4, s: 104, gap: 14 },
+    conv2: { x: 720, y: 250, cols: 4, rows: 4, s: 78, gap: 12 },
+    // Thinking layers are columns at these x positions, neurons spread down 175..935.
+    dense: { at: [1150, 1240, 1330, 1420], from: 175, span: 760, r: 9 },
+    out: { x: 1510, y: 250, h: 600, r: 22, bar: 240 },
+    labelY: 1010, noteY: 135, verdict: { x: 470, y: 330, w: 900, h: 420 },
+  },
+  portrait: {
+    W: 1080, H: 1920, portrait: true,
+    input: { x: 380, y: 250, s: 320 },
+    conv1: { x: 51, y: 660, cols: 8, rows: 1, s: 110, gap: 14 },
+    conv2: { x: 51, y: 860, cols: 8, rows: 2, s: 110, gap: 14 },
+    // Thinking layers are rows at these y positions, neurons spread across 60..1020.
+    dense: { at: [1180, 1255, 1330, 1405], from: 60, span: 960, r: 9 },
+    out: { x: 230, y: 1490, h: 380, r: 22, bar: 600 },
+    noteY: 185, verdict: { x: 60, y: 260, w: 960, h: 960 },
+  },
 };
+let L = LAYOUTS.landscape;
 const tilePos = (g, i) => [g.x + (i % g.cols) * (g.s + g.gap), g.y + Math.floor(i / g.cols) * (g.s + g.gap)];
-// Neuron i of n in thinking column l, spread over the same height so columns line up.
-const densePos = (l, i, n) => [L.dense.xs[l], L.dense.y + L.dense.h / 2 + (i - (n - 1) / 2) * (L.dense.h / 32)];
+// Neuron i of n in thinking layer l, spread over the same span so layers line up.
+function densePos(l, i, n) {
+  const along = L.dense.from + L.dense.span / 2 + (i - (n - 1) / 2) * (L.dense.span / 32);
+  return L.portrait ? [along, L.dense.at[l]] : [L.dense.at[l], along];
+}
 const outPos = (i, n) => [L.out.x, L.out.y + (i + 0.5) * L.out.h / n];
+// Where signals enter and leave a tile or block: from the side in landscape,
+// from the top and bottom in portrait.
+const inPt = (x, y, s) => (L.portrait ? [x + s / 2, y] : [x, y + s / 2]);
+const outPt = (x, y, s) => (L.portrait ? [x + s / 2, y + s + 4] : [x + s + 4, y + s / 2]);
 
 // --- background ------------------------------------------------------------
-const stars = Array.from({ length: 260 }, () => [Math.random() * W, Math.random() * H, Math.random() * 1.6 + 0.2, Math.random() * 6]);
+const stars = Array.from({ length: 340 }, () => [Math.random() * 1920, Math.random() * 1920, Math.random() * 1.6 + 0.2, Math.random() * 6]);
 function background(now) {
   ctx.fillStyle = "#05060f"; ctx.fillRect(0, 0, W, H);
   for (const [x, y, r, ph] of stars) {
@@ -125,15 +152,18 @@ function drawRun(now) {
   // Header
   text("Galaxy Brain", 60, 70, 64, "#fcb045", "left", 800);
   text(phase >= 0 ? PHASES[phase][0] : "✨ Decision!", 60, 135, 36, "#c9c6ee", "left", 600);
-  if (r.demo) text(canvas.dataset.demo || "Demo · draw your own galaxy on the touchscreen!", W - 60, 135, 30, "#b14aed", "right");
-  else if (r.waiting) text(`${r.waiting} more drawing${r.waiting > 1 ? "s" : ""} waiting…`, W - 60, 135, 30, "#b14aed", "right");
+  if (r.demo) text(canvas.dataset.demo || "Demo · draw your own galaxy on the touchscreen!", W - 60, L.noteY, 30, "#b14aed", "right");
+  else if (r.waiting) text(`${r.waiting} more drawing${r.waiting > 1 ? "s" : ""} waiting…`, W - 60, L.noteY, 30, "#b14aed", "right");
   drawLogos(W - 60, 40, 70);
 
-  // Layer labels
-  const midDense = (L.dense.xs[0] + L.dense.xs[L.dense.xs.length - 1]) / 2;
-  const labels = [[L.input.x + L.input.s / 2, "Your drawing"], [L.conv1.x + 111, "Edge spotters"],
-    [L.conv2.x + 174, "Shape spotters"], [midDense, "Thinking"], [L.out.x + 140, "Galaxy type"]];
-  labels.forEach(([x, s], i) => text(s, x, 1010, 28, p[i] > 0 ? "#f4f1ff" : "#555a85", "center", 600));
+  // Layer labels: under each block in landscape, above each block in portrait.
+  const names = ["Your drawing", "Edge spotters", "Shape spotters", "Thinking", "Galaxy type"];
+  const blockW = (g) => g.cols * (g.s + g.gap) - g.gap;
+  const labels = L.portrait
+    ? [[W / 2, L.input.y - 26], [W / 2, L.conv1.y - 26], [W / 2, L.conv2.y - 26], [W / 2, L.dense.at[0] - 40], [W / 2, L.out.y - 30]]
+    : [[L.input.x + L.input.s / 2, L.labelY], [L.conv1.x + blockW(L.conv1) / 2, L.labelY], [L.conv2.x + blockW(L.conv2) / 2, L.labelY],
+      [(L.dense.at[0] + L.dense.at[L.dense.at.length - 1]) / 2, L.labelY], [L.out.x + 140, L.labelY]];
+  labels.forEach(([x, y], i) => text(names[i], x, y, 28, p[i] > 0 ? "#f4f1ff" : "#555a85", "center", 600));
 
   // Input grid revealed as a top-to-bottom sweep
   const { input } = L;
@@ -150,7 +180,7 @@ function drawRun(now) {
   }
 
   // Positions
-  const inEdge = [input.x + input.s + 4, input.y + input.s / 2];
+  const inEdge = outPt(input.x, input.y, input.s);
   const c1Tiles = r.conv1.map((_, i) => tilePos(L.conv1, i));
   const c2Tiles = r.conv2.map((_, i) => tilePos(L.conv2, i));
   const nCols = r.dense.length;
@@ -170,14 +200,23 @@ function drawRun(now) {
   // Signals between the image layers: strength is how strongly each receiving
   // feature map responds (its average activation).
   const c1Mean = r.conv1.map(mean), c2Mean = r.conv2.map(mean);
-  const inToC1 = scaleTo1(c1Tiles.map(([x, y], i) => [...inEdge, x, y + L.conv1.s / 2, c1Mean[i]]));
-  const c1ToC2 = scaleTo1(c1Tiles.flatMap(([x0, y0], i) => c2Tiles.filter((_, k) => k % 4 === 0).map(([x1, y1], row) =>
-    [x0 + L.conv1.s, y0 + L.conv1.s / 2, x1, y1 + L.conv2.s / 2, c1Mean[i] * mean(c2Mean.slice(4 * row, 4 * row + 4))])));
-  const c2Out = [0, 1, 2, 3].map((k) => c2Tiles[4 * k + 3]).map(([x, y], row) => [x + L.conv2.s + 4, y + L.conv2.s / 2, mean(c2Mean.slice(4 * row, 4 * row + 4))]);
-  const c2ToD1 = scaleTo1(c2Out.flatMap(([x0, y0, s0]) => dPos[0].map(([x1, y1], i) => [x0, y0, x1, y1, s0 * r.dense[0][i]])));
-  wires(inToC1.map((e) => [e[0], e[1]]).slice(0, 1), inToC1.map((e) => [e[2], e[3]]), 0.12);
-  wires(c1Tiles.map(([x, y]) => [x + L.conv1.s, y + L.conv1.s / 2]), c2Tiles.filter((_, k) => k % 4 === 0).map(([x, y]) => [x, y + L.conv2.s / 2]), 0.05);
-  wires(c2Out.map((e) => [e[0], e[1]]), dPos[0], 0.03);
+  // Shape-spotter tiles come in groups that signals enter and leave together:
+  // rows in landscape (enter at the first tile, leave from the last), columns
+  // in portrait (enter at the top tile, leave from the bottom one).
+  const c2 = L.conv2;
+  const groups = L.portrait
+    ? Array.from({ length: c2.cols }, (_, g) => Array.from({ length: c2.rows }, (_, k) => g + k * c2.cols))
+    : Array.from({ length: c2.rows }, (_, g) => Array.from({ length: c2.cols }, (_, k) => g * c2.cols + k));
+  const groupMean = groups.map((g) => mean(g.map((i) => c2Mean[i])));
+  const groupIn = groups.map((g) => inPt(...c2Tiles[g[0]], c2.s));
+  const groupOut = groups.map((g) => outPt(...c2Tiles[g[g.length - 1]], c2.s));
+  const inToC1 = scaleTo1(c1Tiles.map(([x, y], i) => [...inEdge, ...inPt(x, y, L.conv1.s), c1Mean[i]]));
+  const c1ToC2 = scaleTo1(c1Tiles.flatMap(([x0, y0], i) => groupIn.map((pt, g) =>
+    [...outPt(x0, y0, L.conv1.s), ...pt, c1Mean[i] * groupMean[g]])));
+  const c2ToD1 = scaleTo1(groupOut.flatMap(([x0, y0], g) => dPos[0].map(([x1, y1], i) => [x0, y0, x1, y1, groupMean[g] * r.dense[0][i]])));
+  wires([inEdge], c1Tiles.map(([x, y]) => inPt(x, y, L.conv1.s)), 0.12);
+  wires(c1Tiles.map(([x, y]) => outPt(x, y, L.conv1.s)), groupIn, 0.05);
+  wires(groupOut, dPos[0], 0.03);
   signals(inToC1, p[1], 3);
   signals(c1ToC2, p[2], 2);
 
@@ -255,27 +294,31 @@ function pickImage(name, r) {
 function drawVerdict(r, best, a) {
   const name = r.prediction, info = meta.info[name], conf = r.probs[best];
   const surprise = (meta.hidden || []).includes(name) || name === meta.other;
-  const x = 470, y = 330, w = 900, h = 420;
+  const { x, y, w, h } = L.verdict;
   ctx.globalAlpha = a;
   ctx.fillStyle = "rgba(13,16,36,0.94)"; ctx.strokeStyle = "#fcb045"; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 28); ctx.fill(); ctx.stroke();
   const img = pickImage(name, r);
-  const tx = img ? x + 340 : x + 50;
+  // Photo: on the left in landscape, across the top in portrait.
+  const photo = L.portrait ? { x: x + 40, y: y + 40, w: w - 80, h: 520 } : { x: x + 30, y: y + 30, w: 280, h: h - 60 };
   if (img) {
-    ctx.save(); ctx.beginPath(); ctx.roundRect(x + 30, y + 30, 280, h - 60, 18); ctx.clip();
-    const s = Math.max(280 / img.width, (h - 60) / img.height);
-    ctx.drawImage(img, x + 170 - (img.width * s) / 2, y + h / 2 - (img.height * s) / 2, img.width * s, img.height * s);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(photo.x, photo.y, photo.w, photo.h, 18); ctx.clip();
+    const s = Math.max(photo.w / img.width, photo.h / img.height);
+    ctx.drawImage(img, photo.x + photo.w / 2 - (img.width * s) / 2, photo.y + photo.h / 2 - (img.height * s) / 2, img.width * s, img.height * s);
     ctx.restore();
+    if (img.credit) text(img.credit, photo.x + photo.w / 2, photo.y + photo.h + 16, 15, "#8a8fb8", "center", 500);
   }
+  const tx = L.portrait ? x + 50 : img ? x + 340 : x + 50;
+  const ty = L.portrait ? (img ? photo.y + photo.h + 70 : y + 60) : y + 60;
+  const big = L.portrait ? 1.25 : 1;
   const lead = name === meta.other ? "Hmm, that doesn't look like any galaxy I know…"
     : surprise ? "Wait a minute… that's not a galaxy!"
     : conf >= 0.75 ? "I'm pretty sure that's a…" : conf >= 0.5 ? "I think that's a…" : "Hmm, tricky! Maybe a…";
-  text(lead, tx, y + 60, 32, "#c9c6ee", "left", 500);
+  text(lead, tx, ty, 32 * big, "#c9c6ee", "left", 500);
   text(name === meta.other ? "???" : surprise ? `It's a ${info.name.toLowerCase()}! 🐱` : info.name,
-    tx, y + 125, 56, "#fcb045", "left", 800);
-  if (name !== meta.other) text(`${Math.round(100 * conf)}% sure`, tx, y + 190, 40);
-  wrap(surprise ? info.fact : `Like ${info.example}. ${info.fact}`, tx, y + 260, w - (tx - x) - 40, 28);
-  if (img && img.credit) text(img.credit, x + 170, y + h - 14, 15, "#8a8fb8", "center", 500);
+    tx, ty + 65 * big, 56 * big, "#fcb045", "left", 800);
+  if (name !== meta.other) text(`${Math.round(100 * conf)}% sure`, tx, ty + 130 * big, 40 * big);
+  wrap(surprise ? info.fact : `Like ${info.example}. ${info.fact}`, tx, ty + 200 * big, w - (tx - x) - 40, 28 * big);
   ctx.globalAlpha = 1;
 }
 function wrap(str, x, y, maxW, size) {
@@ -315,13 +358,22 @@ function drawIdle(now) {
     ctx.drawImage(BRAND, W / 2 - w / 2, 90 - (h - 300) / 2, w, h);
   }
   text("Galaxy Brain", W / 2, H / 2 + 20, 120, "#fcb045", "center", 800);
-  text(canvas.dataset.idle || "Draw a galaxy on the touchscreen and watch a neural network think!", W / 2, H / 2 + 120, 40, "#c9c6ee", "center", 500);
+  const sub = canvas.dataset.idle || "Draw a galaxy on the touchscreen and watch a neural network think!";
+  ctx.font = "500 40px system-ui, -apple-system, sans-serif";
+  if (ctx.measureText(sub).width < W - 120) text(sub, W / 2, H / 2 + 120, 40, "#c9c6ee", "center", 500);
+  else {
+    const words = sub.split(" "), half = Math.ceil(words.length / 2);
+    text(words.slice(0, half).join(" "), W / 2, H / 2 + 110, 40, "#c9c6ee", "center", 500);
+    text(words.slice(half).join(" "), W / 2, H / 2 + 165, 40, "#c9c6ee", "center", 500);
+  }
 }
 
 // --- main loop ---------------------------------------------------------------
 function loop(now) {
-  // Fit the 1920x1080 design into whatever box the canvas occupies.
+  // Pick the layout from the canvas's shape, then fit its design into the box.
   const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  L = ch > cw * 1.05 ? LAYOUTS.portrait : LAYOUTS.landscape;
+  W = L.W; H = L.H;
   const scale = Math.min(cw / W, ch / H);
   canvas.width = cw * devicePixelRatio; canvas.height = ch * devicePixelRatio;
   ctx.setTransform(scale * devicePixelRatio, 0, 0, scale * devicePixelRatio,

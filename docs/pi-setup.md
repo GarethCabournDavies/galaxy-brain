@@ -58,7 +58,13 @@ Then reboot.
 
 With both screens on, open **Screen Configuration** from the Pi menu
 (Preferences). Put the touchscreen on the **left** and the TV on its right,
-both at the top edge, then apply. Check the layout:
+both at the top edge, then apply.
+
+The display can be a landscape TV or a **portrait monitor** (on its side):
+for portrait, right-click the display in Screen Configuration → Orientation →
+Left or Right, then apply. The network display chooses its layout from the
+screen's shape (left-to-right on wide screens, top-to-bottom on tall ones), so
+nothing else needs changing. Check the layout:
 
 ```bash
 xrandr | grep " connected"
