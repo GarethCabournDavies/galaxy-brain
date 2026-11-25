@@ -210,9 +210,11 @@ because it never shows browser controls:
   Galaxy Brain from the home screen (no Safari bars). Then turn on Guided
   Access (Settings → Accessibility → Guided Access) and triple-click the top
   button to lock the iPad to the app.
-- *Android:* open the page in Chrome, ⋮ → Add to Home screen (or Install
-  app), and open it from the home screen (full screen). Then use App pinning
-  (Settings → Security → App pinning) to lock it.
+- *Android:* open the page in Chrome and tap once: it goes full screen. Then
+  use App pinning (Settings → Security → App pinning) to lock the tablet to
+  Chrome. (Chrome only installs pages as full-screen apps over HTTPS, and the
+  Pi serves plain HTTP, so "Add to Home screen" on Android gives a normal
+  shortcut with browser bars; tapping the page still hides them.)
 - Turn off auto-lock or screen sleep, and keep the tablets charging.
 
 The tablets need no setup beyond a browser: the network runs on the Pi.
