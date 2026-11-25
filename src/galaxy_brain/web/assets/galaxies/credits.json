@@ -120,5 +120,25 @@
   "dec": -66.075584,
   "zoobot_confidence": 1.0,
   "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
+ },
+ "elliptical/-545266758354397400.jpg": {
+  "class": "elliptical",
+  "object_id": -545266758354397400,
+  "ra": 54.526676,
+  "dec": -35.43974,
+  "zoobot_confidence": 0.926,
+  "axis_ratio": 0.61,
+  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1",
+  "weight": 3
+ },
+ "elliptical/-526683074319337747.jpg": {
+  "class": "elliptical",
+  "object_id": -526683074319337747,
+  "ra": 52.668307,
+  "dec": -31.933775,
+  "zoobot_confidence": 0.912,
+  "axis_ratio": 0.6,
+  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1",
+  "weight": 1
  }
 }

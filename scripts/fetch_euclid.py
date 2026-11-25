@@ -61,8 +61,10 @@ PREFILTER = {
 def score(label, f):
     feat, edge = f["smooth_or_featured_featured_or_disk"], f["disk_edge_on_yes"]
     if label == "elliptical":
-        # Visibly elongated ("in between" or "cigar" rounded), so it reads as an ellipse, not a dot.
-        return f["smooth_or_featured_smooth"] * (f["how_rounded_in_between"] + f["how_rounded_cigar_shaped"] > 0.7)
+        # Smooth and clearly elongated ("in between" or "cigar" rounded), ranked by
+        # how elongated, so it reads as an ellipse rather than a round blob.
+        elong = f["how_rounded_in_between"] + 2 * f["how_rounded_cigar_shaped"]
+        return f["smooth_or_featured_smooth"] * elong * (f["smooth_or_featured_smooth"] > 0.85)
     if label == "spiral":
         return f["has_spiral_arms_yes"] * (feat > 0.8) * (edge < 0.1)
     if label == "edge_on":
@@ -170,6 +172,7 @@ def colour_jpeg(vis, y, h, dest, size=512, stretch=0.35):
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--per-class", type=int, default=3)
+    p.add_argument("--out", type=Path, default=OUT, help="folder for images and credits.json")
     p.add_argument("--classes", nargs="*", default=list(PREFILTER))
     p.add_argument("--dry-run", action="store_true", help="only list the chosen galaxies")
     p.add_argument("--from-json", type=Path, help="fetch these galaxies (a JSON list of rows with object_id, "
@@ -182,7 +185,8 @@ def main(argv=None):
     from astropy.coordinates import SkyCoord
     from astroquery.esa.euclid import Euclid
 
-    credits_path = OUT / "credits.json"
+    out_root = args.out
+    credits_path = out_root / "credits.json"
     credits = json.loads(credits_path.read_text()) if credits_path.exists() else {}
     for label in args.classes:
         if label not in PREFILTER and not args.from_json:
@@ -201,9 +205,13 @@ def main(argv=None):
                 continue
             radius = max(8.0, CUTOUT_RADII.get(label, 5) * row["flux_radius"] * PIXEL_ARCSEC) * u.arcsec
             coord = SkyCoord(ra, dec, unit="deg")
-            with tempfile.TemporaryDirectory() as tmp:
-                planes = [cutout(Euclid, files[f][1], inst, files[f][0], coord, radius, tmp) for f, inst in need.items()]
-            dest = OUT / label / f"{oid}.jpg"
+            try:
+                with tempfile.TemporaryDirectory() as tmp:
+                    planes = [cutout(Euclid, files[f][1], inst, files[f][0], coord, radius, tmp) for f, inst in need.items()]
+            except Exception as exc:  # e.g. a galaxy at the edge of a mosaic; skip it
+                log.warning("  skipping %d: cutout failed (%s)", oid, exc)
+                continue
+            dest = out_root / label / f"{oid}.jpg"
             dest.parent.mkdir(parents=True, exist_ok=True)
             # A gentler stretch shows the faint outer light of ellipticals.
             if not colour_jpeg(*planes, dest, stretch=0.25 if label == "elliptical" else 0.35):
