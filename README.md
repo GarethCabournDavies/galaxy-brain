@@ -113,7 +113,9 @@ Actions" as the source. On a private repository that needs a paid GitHub plan.
 ## Raspberry Pi deployment
 
 Hardware: a Pi 5 driving two HDMI outputs, with a USB-HID touchscreen and a
-TV. Full step-by-step stand setup, event checklist and troubleshooting:
+TV. Extra tablets can join over Wi-Fi as more drawing screens; their drawings
+queue for the TV. Full step-by-step stand setup, event checklist and
+troubleshooting:
 **[docs/pi-setup.md](docs/pi-setup.md)**.
 
 ## Options

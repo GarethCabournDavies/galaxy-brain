@@ -126,6 +126,7 @@ function drawRun(now) {
   text("Galaxy Brain", 60, 70, 64, "#fcb045", "left", 800);
   text(phase >= 0 ? PHASES[phase][0] : "✨ Decision!", 60, 135, 36, "#c9c6ee", "left", 600);
   if (r.demo) text(canvas.dataset.demo || "Demo · draw your own galaxy on the touchscreen!", W - 60, 135, 30, "#b14aed", "right");
+  else if (r.waiting) text(`${r.waiting} more drawing${r.waiting > 1 ? "s" : ""} waiting…`, W - 60, 135, 30, "#b14aed", "right");
   drawLogos(W - 60, 40, 70);
 
   // Layer labels

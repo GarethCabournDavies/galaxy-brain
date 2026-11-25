@@ -163,6 +163,56 @@ crashes, the script reopens it within 2 seconds.
 3. When the verdict fades, the touchscreen unlocks for the next visitor.
 4. Draw a cat to check the surprise works.
 
+## 9. Extra drawing tablets (optional)
+
+Any number of tablets, phones or laptops can be extra drawing screens, as
+well as the Pi's own touchscreen. Drawings go into a queue: the TV plays them
+one at a time in order, and each tablet shows either "Your drawing is on the
+big screen!" or how many drawings are ahead of it ("You're in the queue: 1
+drawing before yours"). Each tablet unlocks for the next visitor once its own
+drawing has played.
+
+**1. Put the Pi and the tablets on one Wi-Fi network.** Venue Wi-Fi often
+blocks devices from seeing each other, so the most reliable option is to make
+the Pi its own hotspot (it then has no internet connection, which the exhibit
+does not need):
+
+```bash
+sudo nmcli device wifi hotspot ifname wlan0 ssid GalaxyBrain password "choose-a-password"
+sudo nmcli connection modify Hotspot connection.autoconnect yes
+```
+
+Use a different password from the Pi's login. Connect each tablet to the
+`GalaxyBrain` network.
+
+**2. Let the server accept connections from the network.** By default it
+only listens on the Pi itself. Add `--host 0.0.0.0` to the service:
+
+```bash
+sudo sed -i 's|galaxy-brain --port 8000|galaxy-brain --host 0.0.0.0 --port 8000|' /etc/systemd/system/galaxy-brain.service
+sudo systemctl daemon-reload && sudo systemctl restart galaxy-brain
+```
+
+Only do this on the hotspot or another private network: the drawing page has
+no login.
+
+**3. Open the drawing page on each tablet:** `http://<hostname>.local:8000/`,
+using the hostname chosen in Raspberry Pi Imager (for example
+`http://galaxy-brain.local:8000/`). If `.local` names don't work on a
+tablet, use the Pi's address from `hostname -I` (on the hotspot it is usually
+`http://10.42.0.1:8000/`).
+
+**4. Make each tablet kiosk-like:**
+
+- *iPad:* open the page in Safari, Share → Add to Home Screen, open it from
+  the home screen (full screen), then turn on Guided Access (Settings →
+  Accessibility) and triple-click to lock the tablet to the page.
+- *Android:* open the page in Chrome, ⋮ → Add to Home screen, open it from
+  there, and use Screen pinning (Settings → Security) to lock it.
+- Turn off auto-lock or screen sleep, and keep the tablets charging.
+
+The tablets need no setup beyond a browser: the network runs on the Pi.
+
 ## At an event
 
 - **Power on:** just plug it in. Everything starts on its own in about a minute.
@@ -208,6 +258,7 @@ consent signage on the stand.
 
 | Problem | Fix |
 |---|---|
+| A tablet can't open the page | Check it is on the `GalaxyBrain` network, the service has `--host 0.0.0.0`, and try the address from `hostname -I`. |
 | Both pages open on the same screen | Check `TOUCH_X`/`TV_X` against `xrandr`, and that the session is X11 (`echo $XDG_SESSION_TYPE` should print `x11`). |
 | Touches land in the wrong place or on the TV | Check `TOUCH_DEVICE` exactly matches `xinput list`, and `TOUCH_OUTPUT` matches the touchscreen's output name. |
 | TV shows "Draw a galaxy…" but nothing happens on submit | Check that both pages say the same host and port; `journalctl -u galaxy-brain` should show "classified drawing as …". |

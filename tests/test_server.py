@@ -54,3 +54,23 @@ def test_demo_and_collect(client, tmp_path):
 def test_pages_served(client):
     for path in ("/", "/display", "/collect", "/static/js/display.js"):
         assert client.get(path).status_code == 200
+
+
+def test_two_tablets_queue_in_order(client):
+    # Messages are read in the order the server sends them; the test client
+    # delivers them strictly in that order.
+    with client.websocket_connect("/ws?role=display") as display, \
+            client.websocket_connect("/ws?role=draw") as a, client.websocket_connect("/ws?role=draw") as b:
+        assert a.receive_json()["busy"] is False and b.receive_json()["busy"] is False
+        a.send_json({"type": "submit", "image": data_url()})
+        assert a.receive_json() == {"type": "state", "busy": True}
+        first = display.receive_json()
+        assert first["type"] == "result" and first["waiting"] == 0
+        b.send_json({"type": "submit", "image": data_url()})
+        assert b.receive_json() == {"type": "queue", "ahead": 1}
+        display.send_json({"type": "done"})
+        assert a.receive_json() == {"type": "state", "busy": False}
+        assert b.receive_json() == {"type": "state", "busy": True}  # b's drawing plays next
+        assert display.receive_json()["type"] == "result"
+        display.send_json({"type": "done"})
+        assert b.receive_json() == {"type": "state", "busy": False}

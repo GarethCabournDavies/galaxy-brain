@@ -8,9 +8,10 @@ Pages:
   /collect   labelled drawing collection for training (only with --collect)
 
 The pages talk over one WebSocket hub (/ws). A drawing submitted from the
-touchscreen is classified, every layer's activations are broadcast to the
-displays, and the touchscreen stays locked until a display reports that its
-animation has finished (or a timeout passes).
+touchscreen is classified and queued; the display plays queued drawings one
+at a time, each tablet showing its place in the queue, and a tablet unlocks
+when its own drawing has finished playing (or a timeout passes). Any number
+of drawing tablets can be connected.
 """
 import argparse
 import asyncio
@@ -68,34 +69,86 @@ class Classifier:
 
 
 class Hub:
-    """Tracks connected pages and whether an animation is currently playing."""
+    """Connected pages, and a first-come-first-served queue of drawings.
+
+    Any number of drawing tablets can submit. The display plays one drawing
+    at a time; the rest wait in order. Each tablet is told when its drawing
+    is playing ("watch the big screen") or how many drawings are ahead of it,
+    and unlocks when its own drawing has finished playing. A tablet can have
+    one drawing queued at a time.
+    """
 
     def __init__(self):
         self.clients = {}  # websocket -> role
-        self.busy_until = 0.0
+        self.queue = []  # [(tablet websocket, result)] waiting to play
+        self.playing = None  # (tablet websocket, result) on screen now
+        self.run_id = 0  # increases each time a drawing starts playing
 
-    @property
-    def busy(self):
-        return time.monotonic() < self.busy_until
+    def has_display(self):
+        return any(r == "display" for r in self.clients.values())
+
+    def waiting(self, ws):
+        return any(t is ws for t, _ in self.queue) or (self.playing is not None and self.playing[0] is ws)
 
     async def send(self, role, message):
         for ws, r in list(self.clients.items()):
             if r == role:
-                try:
-                    await ws.send_json(message)
-                except Exception:  # client vanished mid-send
-                    self.clients.pop(ws, None)
+                await self.send_to(ws, message)
 
-    async def set_busy(self, busy):
-        self.busy_until = time.monotonic() + BUSY_TIMEOUT if busy else 0.0
-        await self.send("draw", {"type": "state", "busy": busy})
-        if busy:
-            asyncio.get_running_loop().call_later(BUSY_TIMEOUT + 0.1, lambda: asyncio.ensure_future(self._expire()))
+    async def send_to(self, ws, message):
+        try:
+            await ws.send_json(message)
+        except Exception as exc:  # client vanished mid-send
+            log.debug("dropping client after failed send: %r", exc)
+            self.clients.pop(ws, None)
 
-    async def _expire(self):
-        if self.busy_until and not self.busy:
-            log.debug("busy timeout reached, unlocking touchscreen")
-            await self.set_busy(False)
+    async def submit(self, ws, result):
+        log.debug("queueing a drawing: %d waiting, one playing: %s", len(self.queue), self.playing is not None)
+        if not self.has_display():
+            # Nothing to show it on: unlock straight away.
+            await self.send_to(ws, {"type": "state", "busy": False})
+            return
+        self.queue.append((ws, result))
+        if self.playing is None:
+            await self.play_next()
+        else:
+            await self.tell_positions()
+
+    async def play_next(self):
+        self.playing = self.queue.pop(0) if self.queue else None
+        if self.playing is None:
+            return
+        self.run_id += 1
+        run = self.run_id
+        tablet, result = self.playing
+        log.debug("playing next drawing; %d still waiting", len(self.queue))
+        await self.send("display", {"type": "result", "waiting": len(self.queue), **result})
+        await self.send_to(tablet, {"type": "state", "busy": True})
+        await self.tell_positions()
+        # If the display never reports back (closed, crashed), move on anyway.
+        asyncio.get_running_loop().call_later(BUSY_TIMEOUT, lambda: asyncio.ensure_future(self.finish(run)))
+
+    async def finish(self, run=None):
+        """The drawing on screen has finished: unlock its tablet, play the next."""
+        if self.playing is None or (run is not None and run != self.run_id):
+            return
+        tablet, _ = self.playing
+        self.playing = None
+        await self.send_to(tablet, {"type": "state", "busy": False})
+        await self.play_next()
+
+    async def tell_positions(self):
+        for i, (tablet, _) in enumerate(self.queue):
+            await self.send_to(tablet, {"type": "queue", "ahead": i + 1})
+
+    async def drop(self, ws):
+        """Forget a page that disconnected, including any drawing it queued."""
+        self.clients.pop(ws, None)
+        self.queue = [(t, r) for t, r in self.queue if t is not ws]
+        if self.playing is not None and self.playing[0] is ws:
+            self.playing = (None, self.playing[1])  # let it finish playing; nobody to unlock
+        if self.queue:
+            await self.tell_positions()
 
 
 def list_galaxy_images(url_prefix="static/assets/galaxies"):
@@ -201,27 +254,24 @@ def create_app(model_dir, collect_dir=None, visitor_log=None):
         hub.clients[ws] = role
         log.info("%s connected (%d clients)", role, len(hub.clients))
         if role == "draw":
-            await ws.send_json({"type": "state", "busy": hub.busy})
+            await ws.send_json({"type": "state", "busy": False})
         try:
             while True:
                 msg = await ws.receive_json()
-                if msg.get("type") == "submit" and role == "draw" and not hub.busy:
+                if msg.get("type") == "submit" and role == "draw" and not hub.waiting(ws):
                     img = decode_data_url(msg["image"])
                     result = clf(to_input(img))
                     log.info("classified drawing as %s (%.0f%%)", result["prediction"], 100 * max(result["probs"]))
                     if visitor_log:
                         Path(visitor_log).mkdir(parents=True, exist_ok=True)
                         img.save(Path(visitor_log) / f"{int(time.time())}_{result['prediction']}.png")
-                    await hub.set_busy(True)
-                    await hub.send("display", {"type": "result", **result})
-                    if not any(r == "display" for r in hub.clients.values()):
-                        await hub.set_busy(False)
+                    await hub.submit(ws, result)
                 elif msg.get("type") == "done" and role == "display":
-                    await hub.set_busy(False)
+                    await hub.finish()
         except WebSocketDisconnect:
             pass
         finally:
-            hub.clients.pop(ws, None)
+            await hub.drop(ws)
             log.info("%s disconnected", role)
 
     return app
