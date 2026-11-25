@@ -202,22 +202,51 @@ using the hostname chosen in Raspberry Pi Imager (for example
 tablet, use the Pi's address from `hostname -I` (on the hotspot it is usually
 `http://10.42.0.1:8000/`).
 
-**4. Make each tablet full screen and lock it to the page.** The page goes
-full screen on the first touch, but installing it as an app is more reliable
-because it never shows browser controls:
-
-- *iPad:* open the page in Safari, Share → Add to Home Screen, and open
-  Galaxy Brain from the home screen (no Safari bars). Then turn on Guided
-  Access (Settings → Accessibility → Guided Access) and triple-click the top
-  button to lock the iPad to the app.
-- *Android:* open the page in Chrome and tap once: it goes full screen. Then
-  use App pinning (Settings → Security → App pinning) to lock the tablet to
-  Chrome. (Chrome only installs pages as full-screen apps over HTTPS, and the
-  Pi serves plain HTTP, so "Add to Home screen" on Android gives a normal
-  shortcut with browser bars; tapping the page still hides them.)
-- Turn off auto-lock or screen sleep, and keep the tablets charging.
+**4. Run each tablet as a kiosk** (see "Tablet sessions" below).
 
 The tablets need no setup beyond a browser: the network runs on the Pi.
+
+## Tablet sessions: start, lock, end
+
+The drawing page has a hidden **staff menu**: hold the "Draw a galaxy!" title
+for 3 seconds. It has:
+
+- **Start kiosk:** full screen, and stays full screen (if someone swipes out,
+  the next tap brings it back). The back gesture is blocked, and the browser
+  asks before leaving the page. The setting is remembered, so a reloaded page
+  stays in kiosk mode.
+- **End session:** leaves full screen and turns all of that off.
+- **Reload page:** reloads without the "leave this page?" question.
+
+A web page can't stop the Home button or app switching, so for a fully
+locked tablet also pin the browser using the tablet's own setting. Set this
+up once per tablet:
+
+- *iPad:* Settings → Accessibility → Guided Access → on, and set a passcode.
+- *Android:* Settings → Security → App pinning (or Screen pinning) → on, with
+  "Ask for PIN before unpinning".
+
+**Starting a session (each tablet):**
+
+1. Connect to the `GalaxyBrain` Wi-Fi and open the drawing page.
+2. Hold the title for 3 seconds → **Start kiosk**.
+3. Pin it:
+   - *iPad:* triple-click the top (or Home) button → Start.
+   - *Android:* open Recent apps, tap the browser's icon at the top of its
+     card → Pin.
+4. Turn off auto-lock/sleep and keep the tablet charging.
+
+**Ending a session (each tablet):**
+
+1. Unpin it:
+   - *iPad:* triple-click the top (or Home) button, enter the passcode → End.
+   - *Android:* hold Back and Recent apps (or swipe up and hold, with gesture
+     navigation), then enter the PIN.
+2. Hold the title for 3 seconds → **End session**. The tablet is now a normal
+   browser page again.
+
+On the Pi's own touchscreen none of this is needed: it already runs full
+screen and locked (see step 7).
 
 ## At an event
 

@@ -36,6 +36,17 @@
     </div>
   </div>
 </div>
+<div class="overlay staff" id="staff" role="dialog" aria-label="Staff menu">
+  <div class="staff-box">
+    <h2>Staff menu</h2>
+    <p id="staff-state"></p>
+    <button id="kiosk-start">Start kiosk</button>
+    <button class="secondary" id="kiosk-end">End session</button>
+    <button class="secondary" id="staff-reload">Reload page</button>
+    <button class="secondary" id="staff-close">Close</button>
+    <small>Open this menu by holding the title for 3 seconds.</small>
+  </div>
+</div>
 <script type="module">
 import { Sketchpad, connect } from "./static/js/sketchpad.js";
 
@@ -85,15 +96,50 @@ function submit() {
   if (pad.empty) return;
   if (link.send({ type: "submit", image: pad.dataURL() })) lock("🧠 Thinking…", "Watch the big screen!");
 }
-// Go full screen on the first touch (browsers only allow it after a tap).
-// Installed as a home-screen app it is already full screen.
-document.addEventListener("pointerdown", () => {
-  const el = document.documentElement;
-  const request = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (!document.fullscreenElement && !document.webkitFullscreenElement && request) {
-    request.call(el).catch?.(() => {});
-  }
-}, { capture: true });
+// --- Kiosk mode -------------------------------------------------------------
+// Staff turn it on and off from a hidden menu (hold the title for 3 s). While
+// it is on, the page stays full screen (it goes back to full screen on the
+// next tap if someone leaves it), the back gesture is blocked, and the browser
+// asks before leaving the page. Pinning the tablet to the browser (Guided
+// Access / App pinning) is still needed to stop the Home button.
+const KIOSK_KEY = "galaxy-brain-kiosk";
+let kiosk = false, staffLeaving = false;
+try { kiosk = localStorage.getItem(KIOSK_KEY) === "on"; } catch { /* storage blocked: stay off */ }
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function enterFull() {
+  const el = document.documentElement, request = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!isFull() && request) { const p = request.call(el); if (p && p.catch) p.catch(() => {}); }
+}
+function exitFull() {
+  const exit = document.exitFullscreen || document.webkitExitFullscreen;
+  if (isFull() && exit) { const p = exit.call(document); if (p && p.catch) p.catch(() => {}); }
+}
+function setKiosk(on) {
+  kiosk = on;
+  try { localStorage.setItem(KIOSK_KEY, on ? "on" : "off"); } catch { /* not remembered */ }
+  if (on) { enterFull(); history.pushState({ kiosk: true }, ""); } else exitFull();
+  showStaffState();
+}
+function showStaffState() {
+  $("staff-state").textContent = kiosk ? "Kiosk is ON: full screen, back gesture and leaving the page blocked."
+    : "Kiosk is OFF: normal browser page.";
+}
+document.addEventListener("pointerdown", () => { if (kiosk) enterFull(); }, { capture: true });
+window.addEventListener("popstate", () => { if (kiosk) history.pushState({ kiosk: true }, ""); });
+window.addEventListener("beforeunload", (e) => { if (kiosk && !staffLeaving) { e.preventDefault(); e.returnValue = ""; } });
+if (kiosk) history.pushState({ kiosk: true }, "");
+
+// Hidden staff menu: hold the title for 3 seconds.
+let holdTimer;
+const title = document.querySelector(".title");
+title.addEventListener("pointerdown", () => { holdTimer = setTimeout(() => { showStaffState(); $("staff").classList.add("show"); }, 3000); });
+for (const ev of ["pointerup", "pointerleave", "pointercancel"]) title.addEventListener(ev, () => clearTimeout(holdTimer));
+const closeStaff = () => $("staff").classList.remove("show");
+$("kiosk-start").onclick = () => { setKiosk(true); closeStaff(); };
+$("kiosk-end").onclick = () => { setKiosk(false); closeStaff(); };
+$("staff-reload").onclick = () => { staffLeaving = true; location.reload(); };  // kiosk stays on after reload
+$("staff-close").onclick = closeStaff;
+
 $("clear").onclick = reset;
 $("done").onclick = submit;
 // Pause the auto-submit countdown while the visitor is mid-stroke.

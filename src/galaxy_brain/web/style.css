@@ -27,3 +27,9 @@ select { font: inherit; font-size: clamp(18px, 3vw, 28px); padding: 0.4em; borde
   background: var(--panel); color: var(--ink); border: 2px solid var(--muted); }
 .logos { display: flex; align-items: center; gap: 14px; margin-left: auto; }
 .logos img { height: clamp(32px, 6vh, 56px); width: auto; }
+.overlay.staff { position: fixed; z-index: 10; background: rgba(5, 6, 15, 0.92); }
+.staff-box { display: flex; flex-direction: column; gap: 12px; width: min(420px, 90vw); text-align: center; }
+.staff-box h2 { margin: 0; color: var(--accent); }
+.staff-box p { margin: 0; font-size: 18px; color: var(--muted); }
+.staff-box small { color: var(--muted); font-size: 14px; }
+.title { touch-action: none; -webkit-touch-callout: none; }
