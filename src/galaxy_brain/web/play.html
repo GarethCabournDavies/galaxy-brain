@@ -36,9 +36,22 @@
   footer { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
   footer a { color: var(--accent); }
   #status { color: var(--muted); min-height: 1.4em; margin: 0; }
+  .guide { grid-column: 1 / -1; }
+  .guide h2 { margin: 0 0 8px; font-size: 20px; }
+  .guide h2 span { color: var(--muted); font-weight: 500; font-size: 15px; }
+  .shapes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .shape { background: var(--panel); border: 2px solid #262b55; border-radius: 16px; padding: 10px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; }
+  .shape svg, .shape img { width: 100%; aspect-ratio: 1; border-radius: 10px; background: #05060f; object-fit: cover; }
+  .shape svg * { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .shape svg .dot { fill: #fff; }
+  .shape h3 { grid-column: 1 / -1; margin: 0; font-size: 17px; color: var(--accent); }
+  .shape p { grid-column: 1 / -1; margin: 0; color: #d9d6f5; font-size: 14px; line-height: 1.4; }
+  .shape small { display: block; text-align: center; color: var(--muted); font-size: 11px; }
   @media (max-width: 800px) {
     .play { grid-template-columns: 1fr; }
     .screen { order: -1; }
+    .shapes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
 <!-- ONNX Runtime Web runs the network in this browser; drawings are never uploaded. -->
@@ -57,6 +70,36 @@
     </div>
   </header>
 
+  <section class="guide" aria-label="Galaxy shapes to draw">
+    <h2>Pick a galaxy to draw <span>· draw it like the sketch; the photo shows the real thing</span></h2>
+    <div class="shapes">
+      <div class="shape" data-class="elliptical">
+        <h3>Elliptical</h3>
+        <svg viewBox="0 0 100 100" aria-label="How to draw it"><ellipse cx="50" cy="50" rx="40" ry="28"/><ellipse cx="50" cy="50" rx="22" ry="15"/></svg>
+        <div><img alt="An elliptical galaxy seen by Euclid"><small>Seen by Euclid</small></div>
+        <p>A smooth oval, maybe with a smaller oval inside. No arms.</p>
+      </div>
+      <div class="shape" data-class="spiral">
+        <h3>Spiral</h3>
+        <svg viewBox="0 0 100 100" aria-label="How to draw it"><circle class="dot" cx="50" cy="50" r="6"/><path d="M50 50 C 60 30, 85 35, 85 55 C 85 75, 65 88, 45 85"/><path d="M50 50 C 40 70, 15 65, 15 45 C 15 25, 35 12, 55 15"/></svg>
+        <div><img alt="A spiral galaxy seen by Euclid"><small>Seen by Euclid</small></div>
+        <p>A dot in the middle with two or more arms curling out of it.</p>
+      </div>
+      <div class="shape" data-class="edge_on">
+        <h3>Edge-on</h3>
+        <svg viewBox="0 0 100 100" aria-label="How to draw it"><ellipse cx="50" cy="50" rx="44" ry="6"/><ellipse cx="50" cy="50" rx="13" ry="11"/></svg>
+        <div><img alt="An edge-on disk galaxy seen by Euclid"><small>Seen by Euclid</small></div>
+        <p>A long, thin, flat oval with a round bulge in the middle.</p>
+      </div>
+      <div class="shape" data-class="ring">
+        <h3>Ring</h3>
+        <svg viewBox="0 0 100 100" aria-label="How to draw it"><circle cx="50" cy="50" r="38"/><circle class="dot" cx="50" cy="50" r="7"/></svg>
+        <div><img alt="A ringed galaxy seen by Euclid"><small>Seen by Euclid</small></div>
+        <p>A big circle with a dot in the middle and a gap between them.</p>
+      </div>
+    </div>
+  </section>
+
   <div class="side">
     <div class="pad"><canvas id="pad"></canvas><div class="timer" id="timer"></div></div>
     <div class="bar">
@@ -68,9 +111,7 @@
       <button id="fast" aria-pressed="false">Instant answer</button>
     </div>
     <p id="status"></p>
-    <p class="help">Try drawing an <b>elliptical</b> (an oval), a <b>spiral</b> (a blob with curling arms),
-      an <b>edge-on</b> galaxy (a long flat oval with a bulge) or a <b>ring</b> (a circle with a dot in the middle).
-      Draw something else and see what happens…</p>
+    <p class="help">Or draw something that isn't a galaxy and see what happens…</p>
   </div>
 
   <div class="screen">
@@ -114,7 +155,7 @@
 
 <script type="module">
 import { Sketchpad } from "./static/js/sketchpad.js";
-import { getMeta } from "./static/js/source.js";
+import { getGalaxyImages, getMeta } from "./static/js/source.js";
 import { classify, loadModel, toInput } from "./static/js/classifier.js";
 import "./static/js/display.js";
 
@@ -124,6 +165,15 @@ ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/di
 
 let instant = false, timer;
 const meta = await getMeta();
+// A random real Euclid photo for each shape in the guide.
+getGalaxyImages().then((listing) => {
+  for (const card of document.querySelectorAll(".shape")) {
+    const list = listing[card.dataset.class] || [];
+    const img = card.querySelector("img");
+    if (list.length) img.src = list[Math.floor(Math.random() * list.length)].url;
+    else img.parentElement.remove();
+  }
+});
 const pad = new Sketchpad($("pad"), { onStroke: arm });
 $("status").textContent = "Loading the neural network…";
 loadModel().then(() => ($("status").textContent = ""), (e) => ($("status").textContent = `Could not load the network: ${e.message}`));
