@@ -172,6 +172,8 @@ def main(argv=None):
     p.add_argument("--per-class", type=int, default=3)
     p.add_argument("--classes", nargs="*", default=list(PREFILTER))
     p.add_argument("--dry-run", action="store_true", help="only list the chosen galaxies")
+    p.add_argument("--from-json", type=Path, help="fetch these galaxies (a JSON list of rows with object_id, "
+                   "ra, dec, flux_radius) instead of searching; needs exactly one --classes")
     p.add_argument("-v", "--verbose", action="store_true")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(message)s")
@@ -183,14 +185,13 @@ def main(argv=None):
     credits_path = OUT / "credits.json"
     credits = json.loads(credits_path.read_text()) if credits_path.exists() else {}
     for label in args.classes:
-        if label not in PREFILTER:
+        if label not in PREFILTER and not args.from_json:
             p.error(f"unknown class {label}")
-        rows = candidates(Euclid, label, args.per_class)
+        rows = json.loads(args.from_json.read_text()) if args.from_json else candidates(Euclid, label, args.per_class)
         log.info("%s: %d candidates", label, len(rows))
         for row in rows:
             oid, ra, dec = row["object_id"], row["ra"], row["dec"]
-            log.info("  %d  RA %.5f Dec %.5f  confidence %.2f  radius %.0f px",
-                     oid, ra, dec, row["confidence"], row["flux_radius"])
+            log.info("  %d  RA %.5f Dec %.5f  radius %.0f px", oid, ra, dec, row["flux_radius"])
             if args.dry_run:
                 continue
             files = mosaics(Euclid, ra, dec)
@@ -210,7 +211,7 @@ def main(argv=None):
                 continue
             credits[f"{label}/{oid}.jpg"] = {
                 "class": label, "object_id": oid, "ra": round(ra, 6), "dec": round(dec, 6),
-                "zoobot_confidence": round(row["confidence"], 3), "credit": CREDIT,
+                "zoobot_confidence": round(row.get("confidence", 0), 3), "credit": CREDIT,
             }
             log.info("  saved %s", dest)
     if not args.dry_run:

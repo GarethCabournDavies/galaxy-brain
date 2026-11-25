@@ -148,7 +148,8 @@ def make_dataset(rng, n_synth, pools, copies):
     """Synthetic sketches for every class, plus augmented real drawings.
 
     Each class gets n_synth synthetic sketches and, if it has real drawings,
-    up to n_synth augmented ones (at most `copies` per drawing).
+    up to twice as many augmented ones (at most `copies` per drawing), so real
+    drawings make up most of the data where there are plenty of them.
     """
     xs, ys = [], []
     for idx, name in enumerate(CLASSES):
@@ -157,7 +158,7 @@ def make_dataset(rng, n_synth, pools, copies):
             xs.append(to_input(roughen(img, rng) if rng.random() < 0.6 else img))
             ys.append(idx)
         imgs = pools.get(idx, [])
-        for i in rng.integers(0, len(imgs), min(n_synth, len(imgs) * copies)) if imgs else []:
+        for i in rng.integers(0, len(imgs), min(2 * n_synth, len(imgs) * copies)) if imgs else []:
             xs.append(to_input(roughen(augment(imgs[i], rng, name), rng)))
             ys.append(idx)
     x = torch.tensor(np.stack(xs))[:, None]

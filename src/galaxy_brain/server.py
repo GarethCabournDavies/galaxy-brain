@@ -121,6 +121,14 @@ class Sample(BaseModel):
 
 def create_app(model_dir, collect_dir=None, visitor_log=None):
     app = FastAPI(title="Galaxy Brain")
+
+    @app.middleware("http")
+    async def revalidate(request, call_next):
+        # Browsers must re-check pages and scripts on every load, so a
+        # `git pull` and restart on the Pi takes effect without clearing caches.
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
     clf = Classifier(model_dir)
     hub = Hub()
     rng = np.random.default_rng()

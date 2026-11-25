@@ -67,27 +67,7 @@
   "credit": "Cosmo the cat",
   "weight": 1
  },
- "cat/cosmo-look-at-that-claw.jpg": {
-  "class": "cat",
-  "credit": "Cosmo the cat",
-  "weight": 1
- },
- "cat/cosmo-nos.jpg": {
-  "class": "cat",
-  "credit": "Cosmo the cat",
-  "weight": 1
- },
  "cat/cosmo-he-doesn-t-want-to-talk-to-you.jpg": {
-  "class": "cat",
-  "credit": "Cosmo the cat",
-  "weight": 1
- },
- "cat/cosmo-indignity.jpg": {
-  "class": "cat",
-  "credit": "Cosmo the cat",
-  "weight": 1
- },
- "cat/cosmo-curious.jpg": {
   "class": "cat",
   "credit": "Cosmo the cat",
   "weight": 1
@@ -95,7 +75,7 @@
  "cat/smokey-in-a-tub.jpg": {
   "class": "cat",
   "credit": "Smokey the cat",
-  "weight": 1
+  "weight": 3
  },
  "cat/smokey-standing.jpg": {
   "class": "cat",
@@ -116,5 +96,29 @@
   "class": "cat",
   "credit": "Smokey the cat",
   "weight": 1
+ },
+ "ring/-772580223332258674.jpg": {
+  "class": "ring",
+  "object_id": -772580223332258674,
+  "ra": 77.258022,
+  "dec": -33.225867,
+  "zoobot_confidence": 1.0,
+  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
+ },
+ "ring/-497131197429829982.jpg": {
+  "class": "ring",
+  "object_id": -497131197429829982,
+  "ra": 49.71312,
+  "dec": -42.982998,
+  "zoobot_confidence": 1.0,
+  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
+ },
+ "ring/-552264924660755841.jpg": {
+  "class": "ring",
+  "object_id": -552264924660755841,
+  "ra": 55.226492,
+  "dec": -66.075584,
+  "zoobot_confidence": 1.0,
+  "credit": "ESA/Euclid/Euclid Consortium/NASA \u00b7 Euclid DR1"
  }
 }

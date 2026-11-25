@@ -304,10 +304,17 @@ function drawLogos(right, top, height) {
   }
 }
 
+const BRAND = new Image();
+BRAND.src = "static/assets/logos/galaxy-brain.svg";
 function drawIdle(now) {
   drawLogos(W / 2 + 170, H - 200, 110);
-  text("Galaxy Brain", W / 2, H / 2 - 80, 120, "#fcb045", "center", 800);
-  text(canvas.dataset.idle || "Draw a galaxy on the touchscreen and watch a neural network think!", W / 2, H / 2 + 40, 40, "#c9c6ee", "center", 500);
+  if (BRAND.complete && BRAND.naturalWidth) {
+    // Gentle pulse, like the brain is thinking.
+    const s = 1 + 0.03 * Math.sin(now / 600), h = 300 * s, w = h;
+    ctx.drawImage(BRAND, W / 2 - w / 2, 90 - (h - 300) / 2, w, h);
+  }
+  text("Galaxy Brain", W / 2, H / 2 + 20, 120, "#fcb045", "center", 800);
+  text(canvas.dataset.idle || "Draw a galaxy on the touchscreen and watch a neural network think!", W / 2, H / 2 + 120, 40, "#c9c6ee", "center", 500);
 }
 
 // --- main loop ---------------------------------------------------------------

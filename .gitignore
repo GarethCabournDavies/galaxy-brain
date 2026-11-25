@@ -10,3 +10,4 @@ site/
 data/euclid_cache/
 data/quickdraw/
 data/*.log
+data/ring_candidates/
