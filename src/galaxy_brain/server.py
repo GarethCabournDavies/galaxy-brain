@@ -164,6 +164,7 @@ def list_galaxy_images(url_prefix="static/assets/galaxies"):
             "url": f"{url_prefix}/{rel}",
             "credit": credits.get(rel, {}).get("credit", ""),
             "weight": credits.get(rel, {}).get("weight", 1),
+            "focus": credits.get(rel, {}).get("focus", [0.5, 0.5]),
         })
     return out
 

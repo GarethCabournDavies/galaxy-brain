@@ -383,7 +383,10 @@ function drawVerdict(r, best, a) {
   if (img) {
     ctx.save(); ctx.beginPath(); ctx.roundRect(ph.x, ph.y, ph.w, ph.h, 14); ctx.clip();
     const sc = Math.max(ph.w / img.width, ph.h / img.height);
-    ctx.drawImage(img, ph.x + ph.w / 2 - (img.width * sc) / 2, ph.y + ph.h / 2 - (img.height * sc) / 2, img.width * sc, img.height * sc);
+    // Crop around the photo's focus point (e.g. a cat's face), kept inside the image.
+    const iw = img.width * sc, ih = img.height * sc, [fx, fy] = img.focus || [0.5, 0.5];
+    const ox = Math.min(0, Math.max(ph.w - iw, ph.w / 2 - fx * iw)), oy = Math.min(0, Math.max(ph.h - ih, ph.h / 2 - fy * ih));
+    ctx.drawImage(img, ph.x + ox, ph.y + oy, iw, ih);
     ctx.restore();
     if (img.credit) {
       // Shrink the credit to fit under the photo, so it never spills out of the box.
@@ -570,7 +573,7 @@ for (const [c, entries] of Object.entries(listing)) {
   galaxyImages[c] = [];
   for (const e of entries) {
     const img = new Image();
-    img.onload = () => galaxyImages[c].push(Object.assign(img, { credit: e.credit, weight: e.weight || 1 }));
+    img.onload = () => galaxyImages[c].push(Object.assign(img, { credit: e.credit, weight: e.weight || 1, focus: e.focus || [0.5, 0.5] }));
     img.src = e.url;
   }
 }

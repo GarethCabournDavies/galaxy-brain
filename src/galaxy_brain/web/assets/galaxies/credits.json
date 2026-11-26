@@ -50,52 +50,92 @@
  "cat/cosmo-bow-tie.jpg": {
   "class": "cat",
   "credit": "Cosmo the cat",
-  "weight": 3
+  "weight": 3,
+  "focus": [
+   0.5,
+   0.33
+  ]
  },
  "cat/cosmo-face.jpg": {
   "class": "cat",
   "credit": "Cosmo the cat",
-  "weight": 1
+  "weight": 1,
+  "focus": [
+   0.55,
+   0.85
+  ]
  },
  "cat/cosmo-all-stretched-out.jpg": {
   "class": "cat",
   "credit": "Cosmo the cat",
-  "weight": 1
+  "weight": 1,
+  "focus": [
+   0.55,
+   0.28
+  ]
  },
  "cat/cosmo-on-the-floor.jpg": {
   "class": "cat",
   "credit": "Cosmo the cat",
-  "weight": 1
+  "weight": 1,
+  "focus": [
+   0.55,
+   0.7
+  ]
  },
  "cat/cosmo-he-doesn-t-want-to-talk-to-you.jpg": {
   "class": "cat",
   "credit": "Cosmo the cat",
-  "weight": 1
+  "weight": 1,
+  "focus": [
+   0.6,
+   0.3
+  ]
  },
  "cat/smokey-in-a-tub.jpg": {
   "class": "cat",
   "credit": "Smokey the cat",
-  "weight": 3
+  "weight": 3,
+  "focus": [
+   0.4,
+   0.35
+  ]
  },
  "cat/smokey-standing.jpg": {
   "class": "cat",
   "credit": "Smokey the cat",
-  "weight": 1
+  "weight": 1,
+  "focus": [
+   0.3,
+   0.4
+  ]
  },
  "cat/smokey-stare.jpg": {
   "class": "cat",
   "credit": "Smokey the cat",
-  "weight": 1
+  "weight": 1,
+  "focus": [
+   0.55,
+   0.38
+  ]
  },
  "cat/smokey-rainy-window.jpg": {
   "class": "cat",
   "credit": "Smokey the cat",
-  "weight": 1
+  "weight": 1,
+  "focus": [
+   0.45,
+   0.4
+  ]
  },
  "cat/smokey-in-a-box.jpg": {
   "class": "cat",
   "credit": "Smokey the cat",
-  "weight": 1
+  "weight": 1,
+  "focus": [
+   0.35,
+   0.3
+  ]
  },
  "ring/-772580223332258674.jpg": {
   "class": "ring",
