@@ -114,7 +114,7 @@
   </section>
 
   <div class="side">
-    <div class="pad"><canvas id="pad"></canvas><div class="timer" id="timer"></div></div>
+    <div class="pad"><canvas id="pad"></canvas></div>
     <div class="bar">
       <button class="secondary" id="clear">Clear</button>
       <button class="secondary" id="undo">Undo</button>
@@ -176,11 +176,10 @@ import { getGalaxyImages, getMeta } from "./static/js/source.js";
 import { classify, loadModel, toInput } from "./static/js/classifier.js";
 import "./static/js/display.js";
 
-const AUTO_SUBMIT_MS = 2000;  // classify after this long with no new strokes
 const $ = (id) => document.getElementById(id);
 ort.env.wasm.wasmPaths = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/";
 
-let instant = false, timer;
+let instant = false;
 const meta = await getMeta();
 // A random real Euclid photo for each shape in the guide.
 getGalaxyImages().then((listing) => {
@@ -195,17 +194,9 @@ const pad = new Sketchpad($("pad"), { onStroke: arm });
 $("status").textContent = "Loading the neural network…";
 loadModel().then(() => ($("status").textContent = ""), (e) => ($("status").textContent = `Could not load the network: ${e.message}`));
 
-function arm() {
-  $("done").disabled = false;
-  clearTimeout(timer);
-  const bar = $("timer");
-  bar.style.transition = "none"; bar.style.width = "0";
-  requestAnimationFrame(() => { bar.style.transition = `width ${AUTO_SUBMIT_MS}ms linear`; bar.style.width = "100%"; });
-  timer = setTimeout(submit, AUTO_SUBMIT_MS);
-}
-function stop() { clearTimeout(timer); $("timer").style.transition = "none"; $("timer").style.width = "0"; }
+// Visitors press Classify when they are ready.
+function arm() { $("done").disabled = false; }
 async function submit() {
-  stop();
   if (pad.empty) return;
   const result = await classify(toInput(pad.clean), meta);
   window.galaxyBrain.show(result, instant);
@@ -220,7 +211,7 @@ const phone = matchMedia("(max-width: 800px)");
 function backToDrawing() {
   if (!document.querySelector(".play").classList.contains("result")) return;
   document.querySelector(".play").classList.remove("result");
-  stop();  // the drawing stays, so it can be adjusted and classified again
+  // The drawing stays, so it can be adjusted and classified again.
   document.querySelector(".side").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 $("again").onclick = backToDrawing;
@@ -230,7 +221,7 @@ function setMode(fast) {
   $("fast").setAttribute("aria-pressed", fast);
   $("slow").setAttribute("aria-pressed", !fast);
 }
-$("clear").onclick = () => { stop(); pad.clear(); $("done").disabled = true; };
+$("clear").onclick = () => { pad.clear(); $("done").disabled = true; };
 $("undo").onclick = () => { pad.undo(); if (pad.empty) $("clear").onclick(); else arm(); };
 $("done").onclick = submit;
 $("slow").onclick = () => setMode(false);
