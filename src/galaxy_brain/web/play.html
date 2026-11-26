@@ -117,6 +117,7 @@
     <div class="pad"><canvas id="pad"></canvas><div class="timer" id="timer"></div></div>
     <div class="bar">
       <button class="secondary" id="clear">Clear</button>
+      <button class="secondary" id="undo">Undo</button>
       <button id="done" disabled>Classify!</button>
     </div>
     <div class="mode" role="group" aria-label="Speed">
@@ -219,7 +220,7 @@ const phone = matchMedia("(max-width: 800px)");
 function backToDrawing() {
   if (!document.querySelector(".play").classList.contains("result")) return;
   document.querySelector(".play").classList.remove("result");
-  stop(); pad.clear(); $("done").disabled = true;
+  stop();  // the drawing stays, so it can be adjusted and classified again
   document.querySelector(".side").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 $("again").onclick = backToDrawing;
@@ -230,6 +231,7 @@ function setMode(fast) {
   $("slow").setAttribute("aria-pressed", !fast);
 }
 $("clear").onclick = () => { stop(); pad.clear(); $("done").disabled = true; };
+$("undo").onclick = () => { pad.undo(); if (pad.empty) $("clear").onclick(); else arm(); };
 $("done").onclick = submit;
 $("slow").onclick = () => setMode(false);
 $("fast").onclick = () => setMode(true);

@@ -27,6 +27,7 @@
   </div>
   <div class="bar">
     <button class="secondary" id="clear">Clear</button>
+    <button class="secondary" id="undo">Undo</button>
     <button id="done" disabled>Send!</button>
     <div class="logos">
       <img src="static/assets/logos/euclid.png" alt="Euclid" onerror="this.remove()">
@@ -69,9 +70,10 @@ const link = connect("draw", (msg) => {
   } else if (msg.type === "state" && msg.busy) {
     lock("🧠 Thinking…", "Your drawing is on the big screen!");
   } else if (msg.type === "state") {
+    // Unlocked: the drawing stays so the visitor can adjust it and send again.
     pad.enabled = true;
     $("busy").classList.remove("show");
-    reset();
+    if (!pad.empty) armTimers();
   }
 });
 
@@ -134,6 +136,7 @@ $("staff-reload").onclick = () => { staffLeaving = true; location.reload(); };  
 $("staff-close").onclick = closeStaff;
 
 $("clear").onclick = reset;
+$("undo").onclick = () => { pad.undo(); if (pad.empty) reset(); else armTimers(); };
 $("done").onclick = submit;
 </script>
 </body>
