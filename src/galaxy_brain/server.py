@@ -30,7 +30,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import synth
-from .classes import CLASSES, GALAXY_CLASSES, decide
+from .classes import CLASSES, GALAXY_CLASSES, RULES, decide
 from .layers import LAYER_NAMES
 from .preprocess import decode_data_url, to_input
 
@@ -64,7 +64,8 @@ class Classifier:
             "dense": [norm(d[0]) for d in dense],
             "probs": np.round(probs, 4).tolist(),
             "classes": self.meta["classes"],
-            "prediction": decide(probs.tolist(), self.meta["classes"]),
+            **dict(zip(("prediction", "certainty"), decide(probs.tolist(), self.meta["classes"],
+                                                          self.meta.get("rules", RULES)))),
         }
 
 

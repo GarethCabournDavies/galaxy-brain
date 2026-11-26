@@ -118,8 +118,21 @@ def _lumpy(rng, r, cx=0.0, cy=0.0, wiggle=0.35):
     return np.stack([cx + rr * np.cos(t), cy + rr * rng.uniform(0.5, 1) * np.sin(t)], 1)
 
 
+def _rude(rng):
+    """The rude doodle children inevitably draw: a shaft on two round blobs."""
+    r = rng.uniform(0.12, 0.18)
+    half, length = r * rng.uniform(0.6, 0.9), rng.uniform(0.45, 0.7)
+    tip = _ellipse(rng, half, half * rng.uniform(0.6, 1.0), 0, length, 0, math.pi, 30)
+    shaft = [np.array([[half, 0], [half, length]]), tip, np.array([[-half, length], [-half, 0]])]
+    balls = [_ellipse(rng, r, r * rng.uniform(0.8, 1.1), sx * r * 0.9, -r * 0.4) for sx in (-1, 1)]
+    shift = np.array([0, (length + half - r * 1.4) / 2])  # centre the doodle
+    return [s - shift for s in [np.concatenate(shaft)] + balls]
+
+
 def other(rng):
-    """Not one of the galaxy shapes: lumpy blobs, clumps and random scribbles."""
+    """Not one of the galaxy shapes: lumpy blobs, clumps, scribbles and rude doodles."""
+    if rng.random() < 0.15:
+        return _rude(rng)
     if rng.random() < 0.3:
         pts = np.cumsum(rng.normal(0, 0.08, (80, 2)), 0)
         k = np.ones(5) / 5

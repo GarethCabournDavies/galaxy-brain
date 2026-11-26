@@ -7,7 +7,8 @@ in ``data/quickdraw/`` (cats, and everyday objects as "other"); 15% of them
 are held back to measure accuracy on real drawings. Each epoch they are re-augmented with random
 rotation, flips, scaling and stroke thickness (galaxies have no "up"; cats only
 tilt a little), and roughened with blur, gaps and stray marks. Label smoothing
-keeps the network from being 100% sure of anything.
+keeps the network from being 100% sure of galaxies; cats get much less
+smoothing so a real cat can pass the 90% needed to announce one.
 
 Usage: galaxy-brain-train [--epochs N] [--synthetic-per-class N] [--out model/]
 """
@@ -30,6 +31,7 @@ from .preprocess import to_grey, to_input
 
 log = logging.getLogger("galaxy_brain.train")
 ROOT = Path(__file__).resolve().parents[2]
+SMOOTHING, CAT_SMOOTHING = 0.15, 0.03
 
 
 def augment(img, rng, label=None):
@@ -89,9 +91,11 @@ def load_collected(root):
 
 # Quick, Draw! categories (Google, CC BY 4.0) used as training data: real
 # people's doodles of cats, and of everyday things that are neither galaxies
-# nor cats, which teach the network to answer "???".
-QUICKDRAW = {"cat": "cat", "house": "other", "car": "other", "tree": "other", "fish": "other",
-             "smiley_face": "other", "star": "other", "flower": "other", "bicycle": "other"}
+# nor cats (things children like to draw), which teach the network to answer "???".
+QUICKDRAW = {"cat": "cat", **{name: "other" for name in [
+    "house", "car", "tree", "fish", "smiley_face", "star", "flower", "bicycle", "tractor", "truck", "train",
+    "airplane", "dog", "rabbit", "butterfly", "spider", "snowman", "rainbow", "sun", "ice_cream",
+    "face", "dragon"]}}
 
 
 def load_quickdraw(root, rng, per_category=None):
@@ -183,9 +187,15 @@ def train(epochs, n_synth, data_dirs, quickdraw_dir, copies, seed):
     x_rval, y_rval = real_dataset(real_val) if any(real_val.values()) else (None, None)
     model = GalaxyBrain()
     opt = torch.optim.Adam(model.parameters(), lr=2e-3, weight_decay=1e-4)
-    # Label smoothing: the target for the right class is 0.85, not 1, so the
-    # network learns to hedge instead of being 100% sure of everything.
-    loss_fn = nn.CrossEntropyLoss(label_smoothing=0.15)
+    # Label smoothing: the target for the right galaxy class is about 0.88,
+    # not 1, so the network learns to hedge instead of being 100% sure.
+    # Cats get only light smoothing so they can clear the 90% cat rule.
+    smooth = torch.tensor([CAT_SMOOTHING if c == "cat" else SMOOTHING for c in CLASSES])
+
+    def loss_fn(logits, y):
+        eps = smooth[y][:, None]
+        target = (1 - eps) * nn.functional.one_hot(y, len(CLASSES)) + eps / len(CLASSES)
+        return -(target * logits.log_softmax(1)).sum(1).mean()
     stats = {}
     for epoch in range(epochs):
         # Fresh synthetic samples and augmentations every epoch limit overfitting.

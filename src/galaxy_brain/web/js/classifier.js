@@ -73,10 +73,18 @@ function normalise(arr) {
   return f(arr);
 }
 
-// Same answer rule as galaxy_brain.classes.decide.
+// Same answer rule as galaxy_brain.classes.decide: returns [label, certainty].
 function decide(probs, meta) {
-  const best = probs.indexOf(Math.max(...probs));
-  return probs[best] <= meta.threshold ? meta.other : meta.classes[best];
+  const R = meta.rules, p = Object.fromEntries(meta.classes.map((c, i) => [c, probs[i]]));
+  if ((p.cat || 0) >= R.cat) return ["cat", "sure"];
+  const galaxies = meta.classes.filter((c) => !meta.hidden.includes(c) && c !== meta.other);
+  const best = galaxies.reduce((a, b) => (p[b] > p[a] ? b : a));
+  if (p[meta.other] >= R.probably && p[meta.other] > p[best]) return [meta.other, "unknown"];
+  const runnerUp = Math.max(...[...galaxies, meta.other].filter((c) => c !== best).map((c) => p[c]));
+  if (p[best] >= R.sure) return [best, "sure"];
+  if (p[best] >= R.probably) return [best, "probably"];
+  if (p[best] >= R.lean && p[best] - runnerUp >= R.lead) return [best, "leaning"];
+  return [meta.other, "unknown"];
 }
 
 export async function classify(grid, meta) {
@@ -89,6 +97,7 @@ export async function classify(grid, meta) {
   const exps = logits.map((z) => Math.exp(z - top));
   const sum = exps.reduce((a, b) => a + b, 0);
   const probs = exps.map((e) => Math.round((e / sum) * 10000) / 10000);
+  const [prediction, certainty] = decide(probs, meta);
   return {
     input: grid.map((row) => row.map(round3)),
     conv1: normalise(layer("conv1")),
@@ -96,6 +105,7 @@ export async function classify(grid, meta) {
     dense: LAYERS.slice(2, 6).map((n) => normalise(layer(n))),
     probs,
     classes: meta.classes,
-    prediction: decide(probs, meta),
+    prediction,
+    certainty,
   };
 }

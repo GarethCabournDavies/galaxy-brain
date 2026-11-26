@@ -12,7 +12,7 @@ from pathlib import Path
 
 import torch
 
-from .classes import CLASSES, HIDDEN_CLASSES, INFO, OTHER, THRESHOLD
+from .classes import CLASSES, HIDDEN_CLASSES, INFO, OTHER, RULES
 from .model import LAYER_NAMES
 
 log = logging.getLogger(__name__)
@@ -38,7 +38,7 @@ def export(model, out_dir, extra=None):
     )
     weights = [layer.weight.detach() for layer in model.dense[1:]] + [model.out.weight.detach()]
     dense_weights = [[[round(float(v), 3) for v in row] for row in w] for w in weights]  # each: targets x sources
-    meta = {"classes": CLASSES, "hidden": HIDDEN_CLASSES, "other": OTHER, "threshold": THRESHOLD, "info": INFO, "dense_weights": dense_weights, **(extra or {})}
+    meta = {"classes": CLASSES, "hidden": HIDDEN_CLASSES, "other": OTHER, "rules": RULES, "info": INFO, "dense_weights": dense_weights, **(extra or {})}
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=1))
     log.info("exported %s and meta.json", onnx_path)
     return onnx_path

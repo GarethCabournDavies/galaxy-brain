@@ -17,10 +17,15 @@ def test_every_class_has_display_text():
     assert set(INFO) == set(CLASSES)
 
 
-def test_unsure_answers_become_other():
+def test_certainty_ladder():
     from galaxy_brain.classes import CLASSES, OTHER, decide
-    probs = [0.0] * len(CLASSES)
-    probs[CLASSES.index("cat")] = 0.9
-    assert decide(probs) == "cat"
-    probs = [0.45, 0.3, 0.25] + [0.0] * (len(CLASSES) - 3)
-    assert decide(probs) == OTHER
+
+    def probs(**kw):
+        return [kw.get(c, 0.0) for c in CLASSES]
+    assert decide(probs(cat=0.92, spiral=0.08)) == ("cat", "sure")
+    assert decide(probs(cat=0.8, spiral=0.2)) == (OTHER, "unknown")  # cat needs 90%
+    assert decide(probs(spiral=0.75, ring=0.25)) == ("spiral", "sure")
+    assert decide(probs(spiral=0.55, ring=0.45)) == ("spiral", "probably")
+    assert decide(probs(spiral=0.45, ring=0.2, elliptical=0.2, other=0.15)) == ("spiral", "leaning")
+    assert decide(probs(spiral=0.4, ring=0.35, other=0.25)) == (OTHER, "unknown")  # too close
+    assert decide(probs(other=0.6, spiral=0.4)) == (OTHER, "unknown")

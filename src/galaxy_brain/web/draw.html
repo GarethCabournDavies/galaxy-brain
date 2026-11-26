@@ -19,16 +19,15 @@
 <div class="app">
   <div>
     <h1 class="title"><img class="brand" src="static/assets/logos/galaxy-brain.svg" alt="" draggable="false"><span class="words">Draw a <span>galaxy</span>!</span></h1>
-    <p class="hint">Pick a shape from the cards, draw it here, then watch the big screen.</p>
+    <p class="hint">Pick a shape from the cards, draw it here, then press Send and watch the big screen.</p>
   </div>
   <div class="pad">
     <canvas id="pad"></canvas>
-    <div class="timer" id="timer"></div>
     <div class="overlay" id="busy"><span id="busy-title">🧠 Thinking…</span><small id="busy-note">Watch the big screen!</small></div>
   </div>
   <div class="bar">
     <button class="secondary" id="clear">Clear</button>
-    <button id="done" disabled>Done!</button>
+    <button id="done" disabled>Send!</button>
     <div class="logos">
       <img src="static/assets/logos/euclid.png" alt="Euclid" onerror="this.remove()">
       <img src="static/assets/logos/zooniverse.png" alt="Zooniverse" onerror="this.remove()">
@@ -50,10 +49,9 @@
 <script type="module">
 import { Sketchpad, connect } from "./static/js/sketchpad.js";
 
-const AUTO_SUBMIT_MS = 2500;  // submit after this long with no new strokes
-const IDLE_CLEAR_MS = 30000;  // wipe an abandoned drawing
+const IDLE_CLEAR_MS = 120000;  // wipe an abandoned drawing
 const $ = (id) => document.getElementById(id);
-let autoTimer, idleTimer;
+let idleTimer;
 
 const pad = new Sketchpad($("pad"), { onStroke: armTimers });
 function lock(title, note) {
@@ -77,19 +75,14 @@ const link = connect("draw", (msg) => {
   }
 });
 
+// Visitors press Send when they are ready; an abandoned drawing is wiped
+// after IDLE_CLEAR_MS with no new strokes.
 function armTimers() {
   $("done").disabled = false;
-  clearTimeout(autoTimer); clearTimeout(idleTimer);
-  const bar = $("timer");
-  bar.style.transition = "none"; bar.style.width = "0";
-  requestAnimationFrame(() => { bar.style.transition = `width ${AUTO_SUBMIT_MS}ms linear`; bar.style.width = "100%"; });
-  autoTimer = setTimeout(submit, AUTO_SUBMIT_MS);
+  clearTimeout(idleTimer);
   idleTimer = setTimeout(reset, IDLE_CLEAR_MS);
 }
-function stopTimers() {
-  clearTimeout(autoTimer); clearTimeout(idleTimer);
-  $("timer").style.transition = "none"; $("timer").style.width = "0";
-}
+function stopTimers() { clearTimeout(idleTimer); }
 function reset() { stopTimers(); pad.clear(); $("done").disabled = true; }
 function submit() {
   stopTimers();
@@ -142,8 +135,6 @@ $("staff-close").onclick = closeStaff;
 
 $("clear").onclick = reset;
 $("done").onclick = submit;
-// Pause the auto-submit countdown while the visitor is mid-stroke.
-$("pad").addEventListener("pointerdown", stopTimers);
 </script>
 </body>
 </html>

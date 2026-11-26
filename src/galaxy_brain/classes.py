@@ -2,15 +2,19 @@
 
 Besides the four galaxy shapes on the handout cards the network has two extra
 outputs: a secret ``cat`` (a surprise, left off the cards) and ``other``,
-trained on random blobs and scribbles. Any answer the network is not more than
-THRESHOLD sure of is reported as ``other`` and shown as "???".
+trained on scribbles and doodles of everyday things. decide() turns the
+probabilities into an answer and a certainty level (see RULES).
 """
 
 GALAXY_CLASSES = ["elliptical", "spiral", "edge_on", "ring"]
 HIDDEN_CLASSES = ["cat"]
 OTHER = "other"
 CLASSES = GALAXY_CLASSES + HIDDEN_CLASSES + [OTHER]
-THRESHOLD = 0.5
+# Certainty ladder for the best galaxy shape: "sure" at SURE or more,
+# "probably" at PROBABLY or more, "leaning" at LEAN or more when it is at
+# least LEAD ahead of the runner-up, otherwise "???". The cat is only
+# announced when the network is at least CAT sure, and is never "leaning".
+RULES = {"sure": 0.7, "probably": 0.5, "lean": 0.3, "lead": 0.1, "cat": 0.9}
 
 INFO = {
     "elliptical": {
@@ -46,9 +50,20 @@ INFO = {
 }
 
 
-def decide(probs, classes=CLASSES):
-    """Return the label to announce: the top class, or ``other`` if it is not sure enough."""
-    best = max(range(len(probs)), key=probs.__getitem__)
-    if probs[best] <= THRESHOLD:
-        return OTHER
-    return classes[best]
+def decide(probs, classes=CLASSES, rules=RULES):
+    """Return (label, level): level is "sure", "probably", "leaning" or "unknown"."""
+    p = dict(zip(classes, probs))
+    if p.get("cat", 0) >= rules["cat"]:
+        return "cat", "sure"
+    galaxies = [c for c in classes if c in GALAXY_CLASSES]
+    best = max(galaxies, key=p.get)
+    if p[OTHER] >= rules["probably"] and p[OTHER] > p[best]:
+        return OTHER, "unknown"
+    runner_up = max(p[c] for c in galaxies + [OTHER] if c != best)
+    if p[best] >= rules["sure"]:
+        return best, "sure"
+    if p[best] >= rules["probably"]:
+        return best, "probably"
+    if p[best] >= rules["lean"] and p[best] - runner_up >= rules["lead"]:
+        return best, "leaning"
+    return OTHER, "unknown"

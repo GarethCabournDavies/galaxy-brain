@@ -162,11 +162,12 @@ crashes, the script reopens it within 2 seconds.
 
 ## 8. Check it works
 
-1. Draw a spiral on the touchscreen. After 2.5 s it submits by itself and shows
-   "Thinking…".
+1. Draw a spiral on the touchscreen and press **Send!**. It shows "Thinking…".
 2. The TV plays the network layer by layer and shows a verdict with a real
    Euclid galaxy.
-3. When the verdict fades, the touchscreen unlocks for the next visitor.
+3. Once the verdict is shown, the touchscreen unlocks for the next visitor.
+   The verdict stays on the TV until the next drawing is sent (or for 3
+   minutes), then the TV returns to its idle screen and demos.
 4. Draw a cat to check the surprise works.
 
 ## 9. Extra drawing tablets (optional)

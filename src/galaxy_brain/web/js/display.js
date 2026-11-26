@@ -12,6 +12,7 @@ const LOCAL = document.getElementById("screen").dataset.link === "local";
 // Design resolution, scaled to the screen; set from the layout each frame.
 let W = 1920, H = 1080;
 const IDLE_DEMO_MS = 15000;           // attract-mode demo interval when nobody draws
+const HOLD_MS = 180000;               // kiosk: a finished answer stays up this long unless a new drawing arrives
 const PHASES = [                      // [caption, duration ms]
   ["1 · Reading your drawing, pixel by pixel", 1800],
   ["2 · First layer: spotting edges and curves", 2200],
@@ -310,7 +311,7 @@ function pickImage(name, r) {
 }
 
 function drawVerdict(r, best, a) {
-  const name = r.prediction, info = meta.info[name], conf = r.probs[best];
+  const name = r.prediction, info = meta.info[name], conf = r.probs[r.classes.indexOf(name)];
   const surprise = (meta.hidden || []).includes(name) || name === meta.other;
   const { x, y, w, h } = L.verdict;
   ctx.globalAlpha = a;
@@ -331,7 +332,8 @@ function drawVerdict(r, best, a) {
   const big = L.portrait ? 1.25 : 1;
   const lead = name === meta.other ? "Hmm, that doesn't look like any galaxy I know…"
     : surprise ? "Wait a minute… that's not a galaxy!"
-    : conf >= 0.75 ? "I'm pretty sure that's a…" : conf >= 0.5 ? "I think that's a…" : "Hmm, tricky! Maybe a…";
+    : r.certainty === "sure" ? "I'm pretty sure that's a…" : r.certainty === "probably" ? "I think that's probably a…"
+    : "I don't know… but I'm leaning towards a…";
   text(lead, tx, ty, 32 * big, "#c9c6ee", "left", 500);
   text(name === meta.other ? "???" : surprise ? `It's a ${info.name.toLowerCase()}! 🐱` : info.name,
     tx, ty + 65 * big, 56 * big, "#fcb045", "left", 800);
@@ -398,13 +400,17 @@ function loop(now) {
     ((cw - W * scale) / 2) * devicePixelRatio, ((ch - H * scale) / 2) * devicePixelRatio);
   background(now);
   if (run && meta) {
-    if (drawRun(now)) {
+    const finished = drawRun(now);
+    if (finished && !run.held) {
       if (!run.demo) {
-        link.send({ type: "done" });
+        link.send({ type: "done" });  // unlocks the tablet; the answer stays on screen
         window.dispatchEvent(new Event("galaxybrain:done"));  // the play page listens for this
       }
-      run = null; lastActivity = now;
+      // On the kiosk the answer stays up until the next drawing (or HOLD_MS);
+      // demos and the one-window play page go back to idle.
+      if (run.demo || LOCAL) { run = null; lastActivity = now; } else { run.held = true; run.heldSince = now; }
     }
+    if (run && run.held && now - run.heldSince > HOLD_MS) { run = null; lastActivity = now; }
   } else {
     drawIdle(now);
     if (meta && now - lastActivity > IDLE_DEMO_MS) { lastActivity = now; demo(); }
