@@ -223,10 +223,11 @@ logo or the "Draw a galaxy!" heading at the top for 3 seconds. It has:
   asks before leaving the page. The setting is remembered, so a reloaded page
   stays in kiosk mode.
 - **End session:** leaves full screen and turns all of that off.
-- **Run demo on big screen:** plays an example drawing on the TV straight
-  away, instead of waiting for the idle demo. It is ignored while a visitor's
-  drawing is playing.
 - **Reload page:** reloads without the "leave this page?" question.
+
+The tablet's **Show me an example** button plays an example drawing on the
+TV straight away, instead of waiting for the idle demo. It is ignored while
+a visitor's drawing is playing.
 
 After an answer, the tablet shows step buttons (Pixels, Edges, Shapes,
 Thinking, Deciding, Answer) that highlight and explain each stage of the

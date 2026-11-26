@@ -33,6 +33,7 @@
     <button class="secondary" id="clear">Clear</button>
     <button class="secondary" id="undo">Undo</button>
     <button id="done" disabled>Send!</button>
+    <button class="secondary" id="demo">Show me an example</button>
     <div class="logos">
       <img src="static/assets/logos/euclid.png" alt="Euclid" onerror="this.remove()">
       <img src="static/assets/logos/zooniverse.png" alt="Zooniverse" onerror="this.remove()">
@@ -46,7 +47,6 @@
     <p id="staff-state"></p>
     <button id="kiosk-start">Start kiosk</button>
     <button class="secondary" id="kiosk-end">End session</button>
-    <button class="secondary" id="staff-demo">Run demo on big screen</button>
     <button class="secondary" id="staff-reload">Reload page</button>
     <button class="secondary" id="staff-close">Close</button>
     <small>Open this menu by holding the logo or heading for 3 seconds.</small>
@@ -157,7 +157,7 @@ $("kiosk-end").onclick = () => { setKiosk(false); closeStaff(); };
 $("staff-reload").onclick = () => { staffLeaving = true; location.reload(); };  // kiosk stays on after reload
 $("staff-close").onclick = closeStaff;
 // Plays an example drawing on the big screen now; ignored while a visitor's drawing is playing.
-$("staff-demo").onclick = () => { link.send({ type: "demo" }); closeStaff(); };
+$("demo").onclick = () => link.send({ type: "demo" });
 
 $("clear").onclick = reset;
 $("undo").onclick = () => { pad.undo(); if (pad.empty) reset(); else armTimers(); };
