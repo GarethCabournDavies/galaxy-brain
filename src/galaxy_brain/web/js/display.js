@@ -382,10 +382,18 @@ function drawVerdict(r, best, a) {
   const ph = P.photo;
   if (img) {
     ctx.save(); ctx.beginPath(); ctx.roundRect(ph.x, ph.y, ph.w, ph.h, 14); ctx.clip();
-    const sc = Math.max(ph.w / img.width, ph.h / img.height);
-    // Crop around the photo's focus point (e.g. a cat's face), kept inside the image.
+    // Fill the box, but zoom out if needed so the photo's "keep" region
+    // (e.g. a cat's face and bow tie) stays wholly visible.
+    let sc = Math.max(ph.w / img.width, ph.h / img.height);
+    if (img.keep) {
+      const [x0, y0, x1, y1] = img.keep;
+      sc = Math.min(sc, ph.w / ((x1 - x0) * img.width), ph.h / ((y1 - y0) * img.height));
+    }
+    // Crop around the photo's focus point (e.g. a cat's face), kept inside the
+    // image; a photo narrower or shorter than the box is centred.
     const iw = img.width * sc, ih = img.height * sc, [fx, fy] = img.focus || [0.5, 0.5];
-    const ox = Math.min(0, Math.max(ph.w - iw, ph.w / 2 - fx * iw)), oy = Math.min(0, Math.max(ph.h - ih, ph.h / 2 - fy * ih));
+    const place = (box, len, f) => (len <= box ? (box - len) / 2 : Math.min(0, Math.max(box - len, box / 2 - f * len)));
+    const ox = place(ph.w, iw, fx), oy = place(ph.h, ih, fy);
     ctx.drawImage(img, ph.x + ox, ph.y + oy, iw, ih);
     ctx.restore();
     if (img.credit) {
@@ -573,7 +581,7 @@ for (const [c, entries] of Object.entries(listing)) {
   galaxyImages[c] = [];
   for (const e of entries) {
     const img = new Image();
-    img.onload = () => galaxyImages[c].push(Object.assign(img, { credit: e.credit, weight: e.weight || 1, focus: e.focus || [0.5, 0.5] }));
+    img.onload = () => galaxyImages[c].push(Object.assign(img, { credit: e.credit, weight: e.weight || 1, focus: e.focus || [0.5, 0.5], keep: e.keep }));
     img.src = e.url;
   }
 }
