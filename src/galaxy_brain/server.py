@@ -267,6 +267,12 @@ def create_app(model_dir, collect_dir=None, visitor_log=None):
                         Path(visitor_log).mkdir(parents=True, exist_ok=True)
                         img.save(Path(visitor_log) / f"{int(time.time())}_{result['prediction']}.png")
                     await hub.submit(ws, result)
+                elif msg.get("type") == "focus" and role == "draw":
+                    # A tablet picked a network stage to explain on the display.
+                    stage = msg.get("stage")
+                    await hub.send("display", {"type": "focus", "stage": stage if isinstance(stage, int) else None})
+                elif msg.get("type") == "demo" and role == "draw":
+                    await hub.send("display", {"type": "demo"})  # staff menu: play a demo now
                 elif msg.get("type") == "done" and role == "display":
                     await hub.finish()
         except WebSocketDisconnect:

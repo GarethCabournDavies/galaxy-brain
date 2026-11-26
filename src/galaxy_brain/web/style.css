@@ -36,3 +36,11 @@ select { font: inherit; font-size: clamp(18px, 3vw, 28px); padding: 0.4em; borde
 .title { display: flex; align-items: center; justify-content: center; gap: 0.4em; }
 .title .brand { height: 1.6em; width: auto; pointer-events: none; }
 .title .words { color: inherit; }
+
+/* Network step buttons on the drawing tablet, shown after an answer. */
+.stages { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.stages[hidden] { display: none; }
+.stages span { color: var(--muted); }
+.stages div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.stages button { font-size: 18px; padding: 0.5em 1.1em; }
+.stages button[aria-pressed="true"] { background: var(--accent); color: #05060f; border-color: var(--accent); }

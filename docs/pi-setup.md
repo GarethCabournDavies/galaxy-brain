@@ -223,7 +223,15 @@ logo or the "Draw a galaxy!" heading at the top for 3 seconds. It has:
   asks before leaving the page. The setting is remembered, so a reloaded page
   stays in kiosk mode.
 - **End session:** leaves full screen and turns all of that off.
+- **Run demo on big screen:** plays an example drawing on the TV straight
+  away, instead of waiting for the idle demo. It is ignored while a visitor's
+  drawing is playing.
 - **Reload page:** reloads without the "leave this page?" question.
+
+After an answer, the tablet shows step buttons (Pixels, Edges, Shapes,
+Thinking, Deciding, Answer) that highlight and explain each stage of the
+network on the TV. A keyboard on the Pi does the same with the arrow keys
+(Escape goes back to the answer); click the TV window once so it has focus.
 
 A web page can't stop the Home button or app switching, so for a fully
 locked tablet also pin the browser using the tablet's own setting. Set this

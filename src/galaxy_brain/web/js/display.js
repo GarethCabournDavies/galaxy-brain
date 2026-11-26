@@ -21,6 +21,15 @@ const PHASES = [                      // [caption, duration ms]
   ["5 · Deciding which galaxy it is…", 2200],
 ];
 const VERDICT_MS = 9000;
+// Explanations shown when someone picks a stage after the answer (tablet
+// buttons, play-page buttons or the arrow keys).
+const STAGES = [
+  ["Reading your drawing", "Your drawing is shrunk to 28 × 28 squares. Each square is just a number: how much ink is in it. Those 784 numbers are all the network ever sees."],
+  ["Edge spotters", "Each of these 8 squares is a filter: a tiny 3 × 3 pattern detector slid across your drawing. It lights up wherever it finds its pattern, such as a curve or a diagonal edge. Nobody told it which patterns to look for: it learned them from examples."],
+  ["Shape spotters", "These 16 filters look at the edge maps, not your drawing, so they combine edges into bigger pieces: arcs, loops, blobs and lines. The squares get smaller because the picture is shrunk at every step."],
+  ["Thinking layers", "Each dot is a neuron. It adds up the signals from the layer before, each multiplied by a weight it learned in training, and lights up if the total is high. Solid orange lines are the strongest \u201cyes\u201d votes, dashed purple lines the strongest \u201cno\u201d."],
+  ["Deciding", "The last layer has one neuron per answer, and their scores become percentages that add up to 100%. The network only names a galaxy if it scores at least 30% with a clear lead; otherwise it says \u201c???\u201d."],
+];
 
 const canvas = document.getElementById("screen");
 const ctx = canvas.getContext("2d");
@@ -152,7 +161,8 @@ function drawRun(now) {
 
   // Header
   text("Galaxy Brain", 60, 70, 64, "#fcb045", "left", 800);
-  text(phase >= 0 ? PHASES[phase][0] : "✨ Decision!", 60, 135, 36, "#c9c6ee", "left", 600);
+  const focus = phase < 0 ? r.focus : undefined;
+  text(focus != null ? PHASES[focus][0] : phase >= 0 ? PHASES[phase][0] : "✨ Decision!", 60, 135, 36, "#c9c6ee", "left", 600);
   if (r.demo) text(canvas.dataset.demo || "Demo · draw your own galaxy on the touchscreen!", W - 60, L.noteY, 30, "#b14aed", "right");
   else if (r.waiting) text(`${r.waiting} more drawing${r.waiting > 1 ? "s" : ""} waiting…`, W - 60, L.noteY, 30, "#b14aed", "right");
   drawLogos(W - 60, 40, 70);
@@ -263,8 +273,11 @@ function drawRun(now) {
       if (s <= 0.01) continue;
       ctx.strokeStyle = c > 0 ? `rgba(252,176,69,${Math.max(0.08, s)})` : `rgba(177,74,237,${Math.max(0.08, 0.85 * s)})`;
       ctx.lineWidth = c > 0 ? 1 + 2.5 * s : 1 + 2 * s;
+      // "No" lines are dashed as well as purple, so they stand out without colour.
+      ctx.setLineDash(c > 0 ? [] : [8, 6]);
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
     }
+    ctx.setLineDash([]);
   });
   signals(c2ToD1, sub(0), 1);
   flowLines.forEach((edges, l) => signals(edges.filter((e) => e[4] > 0), l + 1 < nCols ? sub(l + 1) : p[4], 2));
@@ -294,8 +307,45 @@ function drawRun(now) {
     text(`${Math.round(100 * v)}%`, x + L.out.bar + 55, y + 11, 22, "#c9c6ee");
   });
 
-  if (verdictT > 0) drawVerdict(r, best, ease(verdictT / 600));
+  if (focus != null) drawFocus(r, focus);
+  else if (verdictT > 0) drawVerdict(r, best, ease(verdictT / 600));
   return verdictT > VERDICT_MS;
+}
+
+// Screen area of each stage, for dimming everything else while it is explained.
+function stageRect(i) {
+  const g = [L.input, L.conv1, L.conv2][i], m = 16;
+  if (i === 0) return null;  // the explanation box already shows the drawing
+  if (g) {
+    const cols = g.cols, rows = g.rows;
+    return [g.x - m, g.y - m, cols * (g.s + g.gap) - g.gap + 2 * m, rows * (g.s + g.gap) - g.gap + 2 * m];
+  }
+  const d = L.dense, a = d.at[0] - 30, b = d.at[d.at.length - 1] + 30, lo = d.from - 20, hi = d.from + d.span + 20;
+  if (i === 3) return L.portrait ? [lo, a, hi - lo, b - a] : [a, lo, b - a, hi - lo];
+  return [L.out.x - 40, L.out.y - 20, L.out.bar + 150, L.out.h + 40];
+}
+function drawFocus(r, i) {
+  // Dim everything but the chosen stage, and explain it in the answer's corner.
+  ctx.fillStyle = "rgba(5,6,15,0.72)";
+  ctx.beginPath(); ctx.rect(-HISTORY_COL, 0, W + HISTORY_COL, H);
+  const hole = stageRect(i);
+  if (hole) ctx.rect(...hole);
+  ctx.fill("evenodd");
+  const { x, y, w, h } = L.verdict;
+  ctx.fillStyle = "rgba(13,16,36,0.96)"; ctx.strokeStyle = "#fcb045"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 24); ctx.fill(); ctx.stroke();
+  const s = L.portrait ? 240 : i === 0 ? 300 : 180, dx = L.portrait ? x + 24 : x + (w - s) / 2, dy = y + 24;
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(mapImage(r.input), dx, dy, s, s); ctx.imageSmoothingEnabled = true;
+  frame(dx, dy, s, s, i === 0);
+  if (i === 0) {  // show the grid of squares
+    ctx.strokeStyle = "rgba(255,255,255,0.15)"; ctx.lineWidth = 1; ctx.beginPath();
+    for (let k = 1; k < 28; k++) { const o = (k * s) / 28; ctx.moveTo(dx + o, dy); ctx.lineTo(dx + o, dy + s); ctx.moveTo(dx, dy + o); ctx.lineTo(dx + s, dy + o); }
+    ctx.stroke();
+  }
+  const [title, body] = STAGES[i];
+  const tx = L.portrait ? x + 290 : x + 24, tw = L.portrait ? w - 314 : w - 48;
+  const ty = wrap(`${i + 1} · ${title}`, tx, L.portrait ? y + 44 : dy + s + 44, tw, 34, "#fcb045", 800);
+  wrap(body, tx, ty + 48, tw, L.portrait ? 25 : 23);
 }
 
 function pickImage(name, r) {
@@ -335,7 +385,12 @@ function drawVerdict(r, best, a) {
     const sc = Math.max(ph.w / img.width, ph.h / img.height);
     ctx.drawImage(img, ph.x + ph.w / 2 - (img.width * sc) / 2, ph.y + ph.h / 2 - (img.height * sc) / 2, img.width * sc, img.height * sc);
     ctx.restore();
-    if (img.credit) text(img.credit, ph.x + ph.w / 2, ph.y + ph.h + 14, 13, "#8a8fb8", "center", 500);
+    if (img.credit) {
+      // Shrink the credit to fit under the photo, so it never spills out of the box.
+      ctx.font = "500 13px system-ui, sans-serif";
+      const size = Math.max(8, 13 * Math.min(1, ph.w / ctx.measureText(img.credit).width));
+      text(img.credit, ph.x + ph.w / 2, ph.y + ph.h + 14, size, "#8a8fb8", "center", 500);
+    }
   }
   const k = P.k;
   const lead = name === meta.other ? "Hmm, that doesn't look like any galaxy I know…"
@@ -458,9 +513,9 @@ function loop(now) {
         link.send({ type: "done" });  // unlocks the tablet; the answer stays on screen
         window.dispatchEvent(new Event("galaxybrain:done"));  // the play page listens for this
       }
-      // On the kiosk the answer stays up until the next drawing (or HOLD_MS);
-      // demos and the one-window play page go back to idle.
-      if (run.demo || LOCAL) { run = null; lastActivity = now; } else { run.held = true; run.heldSince = now; }
+      // The answer stays up until the next drawing (or HOLD_MS), so its
+      // stages can be explained; demos go back to idle.
+      if (run.demo) { run = null; lastActivity = now; } else { run.held = true; run.heldSince = now; }
     }
     if (run && run.held && now - run.heldSince > HOLD_MS) { run = null; lastActivity = now; }
   } else {
@@ -482,8 +537,31 @@ const startRun = (result, instant = false) => {
 };
 const link = LOCAL ? { send: () => false } : connect("display", (msg) => {
   if (msg.type === "result") startRun(msg);
+  else if (msg.type === "focus") focusStage(msg.stage);
+  else if (msg.type === "demo" && (!run || run.held || run.demo)) { run = null; demo(); }  // staff menu; never interrupts a visitor's drawing
 });
-window.galaxyBrain = { show: startRun };
+// Pick a stage to explain (0-4), or null for the answer. Only once a real
+// drawing's animation has finished.
+const ANIMATION_MS = PHASES.reduce((t, [, d]) => t + d, 0);
+const explorable = () => run && !run.demo && performance.now() - run.start >= ANIMATION_MS;
+function focusStage(stage) {
+  if (!explorable()) return false;
+  run.focus = stage == null ? null : Math.max(0, Math.min(STAGES.length - 1, stage));
+  run.heldSince = performance.now();
+  window.dispatchEvent(new CustomEvent("galaxybrain:focus", { detail: run.focus }));
+  return true;
+}
+// Arrow keys step through the stages: answer → 1 … 5 → answer. Escape goes back to the answer.
+addEventListener("keydown", (e) => {
+  if (!explorable()) return;
+  const n = STAGES.length, cur = run.focus == null ? n : run.focus;
+  if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === " ") focusStage((cur + 1) % (n + 1) === n ? null : (cur + 1) % (n + 1));
+  else if (e.key === "ArrowLeft" || e.key === "ArrowUp") focusStage((cur + n) % (n + 1) === n ? null : (cur + n) % (n + 1));
+  else if (e.key === "Escape" || e.key === "Enter") focusStage(null);
+  else return;
+  e.preventDefault();
+});
+window.galaxyBrain = { show: startRun, focus: focusStage, current: () => (run && run.focus != null ? run.focus : null) };
 
 meta = await getMeta();
 // Real Euclid images per class (see scripts/fetch_euclid.py); a class with none just shows text.

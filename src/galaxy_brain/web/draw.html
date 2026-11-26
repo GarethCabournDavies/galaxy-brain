@@ -25,6 +25,10 @@
     <canvas id="pad"></canvas>
     <div class="overlay" id="busy"><span id="busy-title">🧠 Thinking…</span><small id="busy-note">Watch the big screen!</small></div>
   </div>
+  <div class="stages" id="stages" hidden>
+    <span>How did it decide? Tap a step to see it on the big screen:</span>
+    <div></div>
+  </div>
   <div class="bar">
     <button class="secondary" id="clear">Clear</button>
     <button class="secondary" id="undo">Undo</button>
@@ -42,6 +46,7 @@
     <p id="staff-state"></p>
     <button id="kiosk-start">Start kiosk</button>
     <button class="secondary" id="kiosk-end">End session</button>
+    <button class="secondary" id="staff-demo">Run demo on big screen</button>
     <button class="secondary" id="staff-reload">Reload page</button>
     <button class="secondary" id="staff-close">Close</button>
     <small>Open this menu by holding the logo or heading for 3 seconds.</small>
@@ -54,7 +59,7 @@ const IDLE_CLEAR_MS = 120000;  // wipe an abandoned drawing
 const $ = (id) => document.getElementById(id);
 let idleTimer;
 
-const pad = new Sketchpad($("pad"), { onStroke: armTimers });
+const pad = new Sketchpad($("pad"), { onStroke: () => { hideSteps(); armTimers(); } });
 function lock(title, note) {
   pad.enabled = false;
   $("busy-title").textContent = title;
@@ -70,8 +75,10 @@ const link = connect("draw", (msg) => {
   } else if (msg.type === "state" && msg.busy) {
     lock("🧠 Thinking…", "Your drawing is on the big screen!");
   } else if (msg.type === "state") {
-    // Unlocked: the drawing stays so the visitor can adjust it and send again.
+    // Unlocked: the drawing stays so the visitor can adjust it and send again,
+    // and if it was this tablet's drawing, its steps can be explored.
     pad.enabled = true;
+    if ($("busy").classList.contains("show")) showSteps();
     $("busy").classList.remove("show");
     if (!pad.empty) armTimers();
   }
@@ -79,16 +86,31 @@ const link = connect("draw", (msg) => {
 
 // Visitors press Send when they are ready; an abandoned drawing is wiped
 // after IDLE_CLEAR_MS with no new strokes.
+// Step buttons: pick a stage of the network to see it explained on the big
+// screen. Shown once this tablet's answer is up; hidden when drawing again.
+const STEP_NAMES = ["Pixels", "Edges", "Shapes", "Thinking", "Deciding", "Answer"];
+const stepButtons = STEP_NAMES.map((name, i) => {
+  const b = document.createElement("button");
+  b.className = "secondary"; b.textContent = name;
+  b.onclick = () => { link.send({ type: "focus", stage: i < 5 ? i : null }); markStep(i); armTimers(); };
+  document.querySelector("#stages div").append(b);
+  return b;
+});
+const markStep = (k) => stepButtons.forEach((b, i) => b.setAttribute("aria-pressed", i === k));
+function showSteps() { markStep(5); $("stages").hidden = false; }
+function hideSteps() { $("stages").hidden = true; }
+
 function armTimers() {
-  $("done").disabled = false;
+  $("done").disabled = pad.empty;
   clearTimeout(idleTimer);
   idleTimer = setTimeout(reset, IDLE_CLEAR_MS);
 }
 function stopTimers() { clearTimeout(idleTimer); }
-function reset() { stopTimers(); pad.clear(); $("done").disabled = true; }
+function reset() { stopTimers(); hideSteps(); pad.clear(); $("done").disabled = true; }
 function submit() {
   stopTimers();
   if (pad.empty) return;
+  hideSteps();
   if (link.send({ type: "submit", image: pad.dataURL() })) lock("🧠 Thinking…", "Watch the big screen!");
 }
 // --- Kiosk mode -------------------------------------------------------------
@@ -134,6 +156,8 @@ $("kiosk-start").onclick = () => { setKiosk(true); closeStaff(); };
 $("kiosk-end").onclick = () => { setKiosk(false); closeStaff(); };
 $("staff-reload").onclick = () => { staffLeaving = true; location.reload(); };  // kiosk stays on after reload
 $("staff-close").onclick = closeStaff;
+// Plays an example drawing on the big screen now; ignored while a visitor's drawing is playing.
+$("staff-demo").onclick = () => { link.send({ type: "demo" }); closeStaff(); };
 
 $("clear").onclick = reset;
 $("undo").onclick = () => { pad.undo(); if (pad.empty) reset(); else armTimers(); };
