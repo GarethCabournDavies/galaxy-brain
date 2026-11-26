@@ -69,7 +69,7 @@ const LAYOUTS = {
     // Thinking layers are columns at these x positions, neurons spread down 175..935.
     dense: { at: [1150, 1240, 1330, 1420], from: 175, span: 760, r: 9 },
     out: { x: 1510, y: 250, h: 600, r: 22, bar: 240 },
-    labelY: 1010, noteY: 135, verdict: { x: 470, y: 330, w: 900, h: 420 },
+    labelY: 1010, noteY: 135, verdict: { x: 30, y: 160, w: 400, h: 830 },
   },
   portrait: {
     W: 1080, H: 1920, portrait: true,
@@ -79,7 +79,7 @@ const LAYOUTS = {
     // Thinking layers are rows at these y positions, neurons spread across 60..1020.
     dense: { at: [1180, 1255, 1330, 1405], from: 60, span: 960, r: 9 },
     out: { x: 230, y: 1490, h: 380, r: 22, bar: 600 },
-    noteY: 185, verdict: { x: 60, y: 260, w: 960, h: 960 },
+    noteY: 185, verdict: { x: 40, y: 215, w: 1000, h: 395 },
   },
 };
 let L = LAYOUTS.landscape;
@@ -97,8 +97,8 @@ const outPt = (x, y, s) => (L.portrait ? [x + s / 2, y + s + 4] : [x + s + 4, y 
 
 // --- background ------------------------------------------------------------
 const stars = Array.from({ length: 340 }, () => [Math.random() * 1920, Math.random() * 1920, Math.random() * 1.6 + 0.2, Math.random() * 6]);
-function background(now) {
-  ctx.fillStyle = "#05060f"; ctx.fillRect(0, 0, W, H);
+function background(now, w = W, h = H) {
+  ctx.fillStyle = "#05060f"; ctx.fillRect(0, 0, w, h);
   for (const [x, y, r, ph] of stars) {
     ctx.fillStyle = `rgba(220,220,255,${0.35 + 0.3 * Math.sin(now / 900 + ph)})`;
     ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
@@ -311,44 +311,56 @@ function pickImage(name, r) {
 }
 
 function drawVerdict(r, best, a) {
+  // The answer covers only the "Your drawing" corner, so the lit-up network
+  // stays visible to talk about: drawing and photo stacked in landscape,
+  // side by side in portrait, with the answer text alongside.
   const name = r.prediction, info = meta.info[name], conf = r.probs[r.classes.indexOf(name)];
   const surprise = (meta.hidden || []).includes(name) || name === meta.other;
   const { x, y, w, h } = L.verdict;
   ctx.globalAlpha = a;
-  ctx.fillStyle = "rgba(13,16,36,0.94)"; ctx.strokeStyle = "#fcb045"; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.roundRect(x, y, w, h, 28); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "rgba(13,16,36,0.96)"; ctx.strokeStyle = "#fcb045"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 24); ctx.fill(); ctx.stroke();
   const img = pickImage(name, r);
-  // Photo: on the left in landscape, across the top in portrait.
-  const photo = L.portrait ? { x: x + 40, y: y + 40, w: w - 80, h: 520 } : { x: x + 30, y: y + 30, w: 280, h: h - 60 };
+  const P = L.portrait
+    ? { draw: { x: x + 24, y: y + 24, s: 240 }, photo: { x: x + 280, y: y + 24, w: 300, h: 240 },
+        tx: x + 610, ty: y + 50, tw: w - 630, fx: x + 24, fy: y + 310, fw: w - 48, k: 1 }
+    : { draw: { x: x + (w - 180) / 2, y: y + 20, s: 180 }, photo: { x: x + 20, y: y + 215, w: w - 40, h: 200 },
+        tx: x + 20, ty: y + 470, tw: w - 40, k: 0.85 };
+  const d = P.draw;
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(mapImage(r.input), d.x, d.y, d.s, d.s); ctx.imageSmoothingEnabled = true;
+  frame(d.x, d.y, d.s, d.s, true);
+  const ph = P.photo;
   if (img) {
-    ctx.save(); ctx.beginPath(); ctx.roundRect(photo.x, photo.y, photo.w, photo.h, 18); ctx.clip();
-    const s = Math.max(photo.w / img.width, photo.h / img.height);
-    ctx.drawImage(img, photo.x + photo.w / 2 - (img.width * s) / 2, photo.y + photo.h / 2 - (img.height * s) / 2, img.width * s, img.height * s);
+    ctx.save(); ctx.beginPath(); ctx.roundRect(ph.x, ph.y, ph.w, ph.h, 14); ctx.clip();
+    const sc = Math.max(ph.w / img.width, ph.h / img.height);
+    ctx.drawImage(img, ph.x + ph.w / 2 - (img.width * sc) / 2, ph.y + ph.h / 2 - (img.height * sc) / 2, img.width * sc, img.height * sc);
     ctx.restore();
-    if (img.credit) text(img.credit, photo.x + photo.w / 2, photo.y + photo.h + 16, 15, "#8a8fb8", "center", 500);
+    if (img.credit) text(img.credit, ph.x + ph.w / 2, ph.y + ph.h + 14, 13, "#8a8fb8", "center", 500);
   }
-  const tx = L.portrait ? x + 50 : img ? x + 340 : x + 50;
-  const ty = L.portrait ? (img ? photo.y + photo.h + 70 : y + 60) : y + 60;
-  const big = L.portrait ? 1.25 : 1;
+  const k = P.k;
   const lead = name === meta.other ? "Hmm, that doesn't look like any galaxy I know…"
     : surprise ? "Wait a minute… that's not a galaxy!"
     : r.certainty === "sure" ? "I'm pretty sure that's a…" : r.certainty === "probably" ? "I think that's probably a…"
     : "I don't know… but I'm leaning towards a…";
-  text(lead, tx, ty, 32 * big, "#c9c6ee", "left", 500);
-  text(name === meta.other ? "???" : surprise ? `It's a ${info.name.toLowerCase()}! 🐱` : info.name,
-    tx, ty + 65 * big, 56 * big, "#fcb045", "left", 800);
-  if (name !== meta.other) text(`${Math.round(100 * conf)}% sure`, tx, ty + 130 * big, 40 * big);
-  wrap(surprise ? info.fact : `Like ${info.example}. ${info.fact}`, tx, ty + 200 * big, w - (tx - x) - 40, 28 * big);
+  let ty = wrap(lead, P.tx, P.ty, P.tw, 28 * k, "#c9c6ee");
+  ty = wrap(name === meta.other ? "???" : surprise ? `It's a ${info.name.toLowerCase()}! 🐱` : info.name,
+    P.tx, ty + 50 * k, P.tw, 48 * k, "#fcb045", 800);
+  if (name !== meta.other) { text(`${Math.round(100 * conf)}% sure`, P.tx, ty + 50 * k, 36 * k); ty += 50 * k; }
+  const fact = surprise ? info.fact : `Like ${info.example}. ${info.fact}`;
+  if (L.portrait) wrap(fact, P.fx, P.fy, P.fw, 26);
+  else wrap(fact, P.tx, ty + 50 * k, P.tw, 22);
   ctx.globalAlpha = 1;
 }
-function wrap(str, x, y, maxW, size) {
-  ctx.font = `500 ${size}px system-ui, sans-serif`;
+function wrap(str, x, y, maxW, size, color = "#e6e3ff", weight = 500) {
+  // Word-wrapped text; returns the y of the last line.
+  ctx.font = `${weight} ${size}px system-ui, sans-serif`;
   let line = "";
   for (const word of str.split(" ")) {
-    if (ctx.measureText(line + word).width > maxW && line) { text(line, x, y, size, "#e6e3ff", "left", 500); line = ""; y += size * 1.35; }
+    if (ctx.measureText(line + word).width > maxW && line) { text(line.trim(), x, y, size, color, "left", weight); line = ""; y += size * 1.3; }
     line += word + " ";
   }
-  text(line, x, y, size, "#e6e3ff", "left", 500);
+  text(line.trim(), x, y, size, color, "left", weight);
+  return y;
 }
 
 // Partner logos, right-aligned in a row; any file that is missing is skipped.
@@ -388,21 +400,61 @@ function drawIdle(now) {
   }
 }
 
+// --- previously classified (kiosk only) -------------------------------------
+const HISTORY_COL = 260, HISTORY_ROW = 230, HISTORY_N = 5;
+const history = [];  // newest first: { thumb, label, sure }
+function remember(r) {
+  const name = r.prediction, info = meta.info[name];
+  const label = name === meta.other ? "???" : info.name.replace(" galaxy", "").replace(" disk", "");
+  const pct = name === meta.other ? "" : ` ${Math.round(100 * r.probs[r.classes.indexOf(name)])}%`;
+  history.unshift({ thumb: mapImage(r.input), label: label + (r.certainty === "leaning" ? "?" : "") + pct });
+  history.length = Math.min(history.length, HISTORY_N + 1);
+}
+function drawHistory() {
+  // The answer still on screen is not "previous" yet, so skip it while held.
+  const items = history.slice(run && run.held ? 1 : 0).slice(0, HISTORY_N);
+  const tile = (it, x, y, s, lx, ly, align) => {
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(it.thumb, x, y, s, s); ctx.imageSmoothingEnabled = true;
+    frame(x, y, s, s, false);
+    text(it.label, lx, ly, 26, "#e6e3ff", align, 600);
+  };
+  if (L.portrait) {
+    text("Previously", HISTORY_COL / 2, 70, 30, "#fcb045", "center", 800);
+    text("classified", HISTORY_COL / 2, 108, 30, "#fcb045", "center", 800);
+    items.forEach((it, i) => { const y = 160 + i * 340, s = 180; tile(it, (HISTORY_COL - s) / 2, y, s, HISTORY_COL / 2, y + s + 30, "center"); });
+  } else {
+    text("Previously classified", 60, H + 20, 28, "#fcb045", "left", 800);
+    items.forEach((it, i) => { const x = 60 + i * 370, s = 150; tile(it, x, H + 50, s, x + s + 18, H + 50 + s / 2, "left"); });
+  }
+  if (!items.length) {
+    const msg = "Your drawings will appear here";
+    if (L.portrait) text("(none yet)", HISTORY_COL / 2, 200, 24, "#8a8fb8", "center", 500);
+    else text(msg, 60, H + 120, 26, "#8a8fb8", "left", 500);
+  }
+}
+
 // --- main loop ---------------------------------------------------------------
 function loop(now) {
   // Pick the layout from the canvas's shape, then fit its design into the box.
+  // The kiosk adds a "previously classified" panel: a column on the left in
+  // portrait, a row along the bottom in landscape.
   const cw = canvas.clientWidth, ch = canvas.clientHeight;
-  L = ch > cw * 1.05 ? LAYOUTS.portrait : LAYOUTS.landscape;
+  const tall = (w, h) => h > w * 1.05;
+  L = tall(cw, ch) ? LAYOUTS.portrait : LAYOUTS.landscape;
   W = L.W; H = L.H;
-  const scale = Math.min(cw / W, ch / H);
+  const [dx, dy] = LOCAL ? [0, 0] : L.portrait ? [HISTORY_COL, 0] : [0, HISTORY_ROW];
+  const scale = Math.min(cw / (W + dx), ch / (H + dy));
   canvas.width = cw * devicePixelRatio; canvas.height = ch * devicePixelRatio;
   ctx.setTransform(scale * devicePixelRatio, 0, 0, scale * devicePixelRatio,
-    ((cw - W * scale) / 2) * devicePixelRatio, ((ch - H * scale) / 2) * devicePixelRatio);
-  background(now);
+    ((cw - (W + dx) * scale) / 2) * devicePixelRatio, ((ch - (H + dy) * scale) / 2) * devicePixelRatio);
+  background(now, W + dx, H + dy);
+  if (!LOCAL) drawHistory();
+  ctx.translate(dx, 0);
   if (run && meta) {
     const finished = drawRun(now);
     if (finished && !run.held) {
       if (!run.demo) {
+        if (!LOCAL) remember(run);
         link.send({ type: "done" });  // unlocks the tablet; the answer stays on screen
         window.dispatchEvent(new Event("galaxybrain:done"));  // the play page listens for this
       }

@@ -65,7 +65,7 @@ def elliptical(rng):
 
 
 def spiral(rng):
-    if rng.random() < 0.3:  # barred spirals count as spirals for the exhibit
+    if rng.random() < 0.45:  # barred spirals count as spirals for the exhibit
         return barred_spiral(rng)
     n_arms = rng.choice([2, 2, 2, 3, 4])
     sign = rng.choice([-1, 1])
@@ -76,15 +76,30 @@ def spiral(rng):
     return strokes
 
 
-def barred_spiral(rng):
-    L = rng.uniform(0.15, 0.25)
+def barred_spiral(rng, style=None):
+    """A bar across the middle with an arm trailing from each end.
+
+    People draw the bar as a single line, a long thin oval or a box, often with
+    a bulge in the middle, sometimes with an inner ring round the bar, and the
+    arms anywhere from short hooks to a full turn.
+    """
+    L = rng.uniform(0.14, 0.32)
     sign = rng.choice([-1, 1])
-    turns = rng.uniform(0.3, 0.6)
-    strokes = [np.stack([np.linspace(-L, L, 20), np.zeros(20)], 1)]
+    turns = rng.uniform(0.2, 0.7)
+    style = style or rng.choice(["line", "line", "oval", "box"])
+    if style == "line":
+        strokes = [np.stack([np.linspace(-L, L, 20), np.zeros(20)], 1)]
+    elif style == "oval":
+        strokes = [_ellipse(rng, L, L * rng.uniform(0.15, 0.3))]
+    else:
+        w = L * rng.uniform(0.12, 0.25)
+        strokes = [np.array([[-L, -w], [L, -w], [L, w], [-L, w], [-L, -w]])]
     if rng.random() < 0.5:
-        strokes += _blob(rng, 0.05)
+        strokes += _blob(rng, rng.uniform(0.04, 0.08))
+    if rng.random() < 0.2:  # inner ring round the bar
+        strokes.append(_ellipse(rng, L * 1.05, L * rng.uniform(0.7, 1.0)))
     for theta0 in (0.0, math.pi):
-        strokes.append(_arm(rng, theta0, L, 0.48, turns, sign))
+        strokes.append(_arm(rng, theta0, L, rng.uniform(0.4, 0.5), turns, sign))
     return strokes
 
 
