@@ -9,8 +9,8 @@ https://icg-innovation.github.io/galaxy-brain/
 
 ## 1. What you need
 
-- A Chromebook with a touchscreen. A convertible (the screen folds all the
-  way back) is best, because folding it turns the keyboard off (see step 6).
+- A Chromebook with a touchscreen (or a separate tablet to draw on, see
+  step 6).
 - A TV or monitor and an HDMI or USB-C to HDMI cable (optional).
 - Internet access for the first setup only.
 
@@ -81,13 +81,32 @@ finger, and tap **Send!**, **Undo**, **Clear** and the step buttons.
 
 To stop visitors using the keyboard and trackpad:
 
-- **Convertible Chromebook:** fold the screen all the way back, into tablet
-  mode. ChromeOS turns off the keyboard and trackpad while it is folded.
-  Stand it as a tent or lay it flat.
-- **Laptop-only Chromebook:** ChromeOS cannot turn the keyboard off. Use
-  the staff menu's kiosk mode (below) so the page stays full screen, and
-  cover or block the keyboard physically, e.g. a sheet of card or a stand
-  that sits over it.
+- **Recommended: laptop mode with the keyboard covered.** Keep the
+  Chromebook open as a laptop, so the TV stays a separate screen, and
+  cover or block the keyboard and trackpad physically (a sheet of card, or
+  a stand that sits over them).
+- **Folded into tablet mode:** folding a convertible all the way back turns
+  off its keyboard and trackpad, but ChromeOS then mirrors the TV instead of
+  using it as a second screen. Plugging in a USB mouse (or a wireless mouse's
+  receiver) usually switches ChromeOS back to an extended desktop while
+  folded; hide the mouse out of reach. This depends on the device and
+  ChromeOS version, so check it before the event.
+
+If neither works, use the Chromebook only as the server and TV screen, out
+of visitors' reach, and let them draw on a tablet over Wi-Fi:
+
+1. Start the server with `--host 0.0.0.0`:
+
+   ```bash
+   cd ~/galaxy-brain && .venv/bin/galaxy-brain --host 0.0.0.0 --port 8000
+   ```
+
+2. In **Settings → About ChromeOS → Developers → Linux development
+   environment → Port forwarding**, add port 8000 (TCP) and turn it on.
+3. Find the Chromebook's IP address in **Settings → Network** (tap the
+   connected network).
+4. On the tablet, on the same Wi-Fi, open `http://<chromebook-ip>:8000/`.
+   Lock it as described in "Tablet sessions" in [pi-setup.md](pi-setup.md).
 
 Then lock the drawing page: press and hold the Galaxy Brain logo or the
 "Draw a galaxy!" heading for 3 seconds and choose **Start kiosk**. The page
@@ -95,8 +114,8 @@ stays full screen and asks before leaving. **End session** in the same menu
 turns this off. See "Tablet sessions" in [pi-setup.md](pi-setup.md) for the
 details.
 
-The arrow keys step through the network stages on the TV window, but with
-the keyboard folded away use the step buttons on the touchscreen instead.
+The arrow keys step through the network stages on the TV window; with the
+keyboard covered, use the step buttons on the touchscreen instead.
 
 Stop the Chromebook sleeping during the event: **Settings → System
 preferences → Power** (or **Settings → Device → Power**) → "When idle" →
@@ -119,4 +138,5 @@ Then start it again as in step 5 and reload both windows.
 - **Nothing happens on the TV after Send!:** reload the display window, then
   the drawing page, and send again.
 - **The TV shows the same as the Chromebook:** turn off mirroring in
-  **Settings → Device → Displays**.
+  **Settings → Device → Displays**. If the Chromebook is folded into tablet
+  mode, ChromeOS forces mirroring; see step 6.
