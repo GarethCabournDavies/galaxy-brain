@@ -126,6 +126,9 @@ queue for the TV. Full step-by-step stand setup, event checklist and
 troubleshooting:
 **[docs/pi-setup.md](docs/pi-setup.md)**.
 
+The same two-window setup also runs on a Chromebook, with the server in its
+Linux environment: **[docs/chromebook-setup.md](docs/chromebook-setup.md)**.
+
 ## Options
 
 | Flag | Purpose |
