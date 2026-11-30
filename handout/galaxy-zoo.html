@@ -3,31 +3,39 @@
 <head>
 <meta charset="utf-8">
 <title>Galaxy Brain: from Galaxy Zoo to Euclid</title>
-<!-- One A4 page. -->
+<!-- Two A5 pages: print double-sided, or as an A4 booklet sheet. -->
 <style>
-  @page { size: A4; margin: 11mm 13mm; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1a1c33; max-width: 182mm; margin: 0 auto; line-height: 1.33; font-size: 9.6pt; }
-  h1 { color: #b8560f; font-size: 20pt; margin: 0 0 1.5mm; }
-  h2 { color: #3b2a7a; font-size: 12.5pt; margin: 3.5mm 0 1mm; }
-  .lede { font-size: 11pt; }
-  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
-  .box { background: #f3f1fb; border-radius: 3mm; padding: 3mm 4mm; }
-  .flow { display: flex; gap: 2mm; align-items: center; justify-content: space-between; margin: 3mm 0; font-size: 9.5pt; text-align: center; }
-  .flow div { background: #fff4e6; border: 0.4mm solid #fcb045; border-radius: 3mm; padding: 2mm; flex: 1; }
+  @page { size: A5; margin: 10mm 11mm; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1a1c33; margin: 0; line-height: 1.38; font-size: 9.4pt; }
+  .page + .page { break-before: page; }
+  h1 { color: #b8560f; font-size: 17pt; margin: 0; }
+  h2 { color: #3b2a7a; font-size: 12pt; margin: 4mm 0 1mm; }
+  p { margin: 0 0 2mm; }
+  .lede { font-size: 10.5pt; }
+  .box { background: #f3f1fb; border-radius: 3mm; padding: 3mm 4mm; margin: 2mm 0; }
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.5mm 2mm; align-items: center; margin: 2.5mm 0; font-size: 9pt; text-align: center; }
+  .flow div { background: #fff4e6; border: 0.4mm solid #fcb045; border-radius: 3mm; padding: 1.8mm; }
   .flow span { color: #b8560f; font-weight: 800; }
-  .logos { display: flex; gap: 8mm; align-items: center; margin-top: 4mm; }
-  .logos img { height: 12mm; }
-  small { color: #555; }
-  .titlerow { display: flex; align-items: center; gap: 4mm; margin-bottom: 1mm; }
-  .titlerow img { width: 16mm; height: 16mm; }
-  .titlerow h1 { margin: 0; }
+  .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 2mm 3mm 0; }
+  .gallery figure { margin: 0; text-align: center; font-size: 8.5pt; font-weight: 700; color: #3b2a7a; }
+  .gallery img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 2mm; display: block; margin-bottom: 1mm; }
+  .logos { display: flex; gap: 7mm; align-items: center; margin-top: 3mm; }
+  .logos img { height: 9mm; }
+  small { color: #555; font-size: 7.5pt; }
+  .titlerow { display: flex; align-items: center; gap: 3mm; margin-bottom: 2mm; }
+  .titlerow img { width: 14mm; height: 14mm; }
   .try { display: flex; gap: 4mm; align-items: center; }
-  .try img { width: 22mm; height: 22mm; flex: none; }
+  .try img { width: 18mm; height: 18mm; flex: none; }
+  .sketches svg { width: 100%; aspect-ratio: 1; display: block; background: #1a1d42; border-radius: 2mm; margin-bottom: 1mm; }
+  .sketches svg * { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; }
+  .sketches svg .dot { fill: #fff; }
+  .nowrap { white-space: nowrap; }
 </style>
 </head>
 <body>
+<div class="page">
 <div class="titlerow"><img src="../src/galaxy_brain/web/assets/logos/galaxy-brain.svg" alt="Galaxy Brain logo"><h1>From Galaxy Zoo to Euclid</h1></div>
-<p class="lede">The neural network on our big screen works the same way as the ones
+<p class="lede">Our neural network works the same way as the ones
 astronomers use for real. The real ones learned from millions of people classifying galaxies on
 <b>Galaxy Zoo</b>.</p>
 
@@ -35,9 +43,17 @@ astronomers use for real. The real ones learned from millions of people classify
 <p>Telescopes photograph far more galaxies than astronomers could ever look at themselves. In 2007
 Galaxy Zoo asked the public to help, by answering simple questions about each picture: is it smooth
 or does it have a disk? Can you see spiral arms? Is there a bar? Hundreds of thousands of volunteers
-have since classified millions of galaxies, and their votes have led to hundreds of scientific
-papers. Galaxy Zoo started the <b>Zooniverse</b>, now the world's largest platform for
-people-powered research.</p>
+have since classified millions of galaxies, leading to hundreds of
+scientific papers. Galaxy Zoo started the <b>Zooniverse</b>, the world's largest people-powered research platform. What about people who vote wrong on purpose? Every galaxy is
+seen by dozens of volunteers, and anyone who keeps disagreeing with everyone else counts for less.</p>
+
+<p>Some of the shapes volunteers sort, in real Euclid images:</p>
+<div class="gallery">
+  <figure><img src="../src/galaxy_brain/web/assets/galaxies/elliptical/-545266758354397400.jpg" alt="Elliptical galaxy seen by Euclid">Elliptical</figure>
+  <figure><img src="../src/galaxy_brain/web/assets/galaxies/spiral/-157767372518324600.jpg" alt="Spiral galaxy seen by Euclid">Spiral</figure>
+  <figure><img src="../src/galaxy_brain/web/assets/galaxies/edge_on/-431507994515316144.jpg" alt="Edge-on galaxy seen by Euclid">Edge-on</figure>
+  <figure><img src="../src/galaxy_brain/web/assets/galaxies/ring/-497131197429829982.jpg" alt="Ring galaxy seen by Euclid">Ring</figure>
+</div>
 
 <h2>Teaching a computer to see like a volunteer</h2>
 <p>Volunteer votes make perfect training data for a neural network. <b>Zoobot</b> is a network trained
@@ -45,39 +61,48 @@ on Galaxy Zoo classifications. It learns to give the same answers volunteers wou
 no human has looked at yet.</p>
 <div class="flow">
   <div>Volunteers classify galaxies on Galaxy Zoo</div><span>→</span>
-  <div>Votes train the Zoobot neural network</div><span>→</span>
-  <div>Zoobot classifies millions of Euclid galaxies</div><span>→</span>
-  <div>Tricky ones go back to volunteers</div>
+  <div>Votes train the Zoobot neural network</div>
+  <i></i><i></i><span>↓</span>
+  <div>Tricky ones go back to volunteers</div><span>←</span>
+  <div>Zoobot classifies millions of Euclid galaxies</div>
 </div>
-<div class="box"><b>Just like Galaxy Brain:</b> our exhibit's network also learns from labelled drawings,
+
+
+</div>
+
+<div class="page">
+<div class="box" style="margin-top:0"><b>Just like Galaxy Brain:</b> our exhibit's network also learns from labelled drawings,
 lights up different neurons for different shapes, and says how sure it is. When it isn't sure,
 it says “???”, just as Zoobot hands its uncertain galaxies back to human volunteers.</div>
 
 <h2>Euclid: mapping the dark Universe</h2>
 <p>Euclid is a European Space Agency telescope launched in 2023. It is photographing a third of the
 sky to map billions of galaxies and study dark matter and dark energy. Its first major data
-release, <b>DR1</b>, came out in November 2026. Every DR1 galaxy comes with Zoobot shape
-measurements, and that is how we chose the real Euclid galaxies shown on our screen.
+release, <b>DR1</b>, came out in November 2026. We used Zoobot's shape
+measurements for DR1 to choose the Euclid galaxies shown here.
 Volunteers are still classifying Euclid images on <b>Galaxy Zoo: Euclid</b>, where you can join in
 yourself.</p>
 
 <h2>Portsmouth's part in the story</h2>
-<div class="cols">
-  <div>
     <p><b>Galaxy Zoo:</b> researchers at the University of Portsmouth's <b>Institute of Cosmology and
     Gravitation (ICG)</b> were part of Galaxy Zoo from the start. They co-authored its first
-    science papers, and ICG's Karen Masters became one of its project scientists.</p>
-  </div>
-  <div>
-    <p><b>Euclid:</b> the ICG is part of the Euclid Consortium, a team of more than 2,000 scientists
-    across around 300 institutes. Portsmouth researchers also helped citizen scientists search Euclid
-    images for gravitational lenses: galaxies whose gravity bends the light of others behind them.</p>
-  </div>
+    science papers, and ICG research software engineer Coleman Krawczyk builds the tools that turn
+    volunteers' votes into results.</p>
+    <p><b>Euclid:</b> the ICG is an important part of the Euclid Consortium. ICG researchers train networks like the one on our
+    screen to spot gravitational lenses: galaxies bending the light of others behind them. Volunteers on
+    <b>Space Warps</b>, another Zooniverse project, check their best finds.</p>
+
+<p>How to draw them on Galaxy Brain:</p>
+<div class="gallery sketches" style="margin: 1mm 14mm 0">
+  <figure><svg viewBox="0 0 100 100" aria-label="How to draw a elliptical galaxy"><ellipse cx="50" cy="50" rx="40" ry="28"/><ellipse cx="50" cy="50" rx="22" ry="15"/></svg>Elliptical</figure>
+  <figure><svg viewBox="0 0 100 100" aria-label="How to draw a spiral galaxy"><circle class="dot" cx="50" cy="50" r="6"/><path d="M50 50 C 60 30, 85 35, 85 55 C 85 75, 65 88, 45 85"/><path d="M50 50 C 40 70, 15 65, 15 45 C 15 25, 35 12, 55 15"/></svg>Spiral</figure>
+  <figure><svg viewBox="0 0 100 100" aria-label="How to draw a edge-on galaxy"><ellipse cx="50" cy="50" rx="44" ry="6"/><ellipse cx="50" cy="50" rx="13" ry="11"/></svg>Edge-on</figure>
+  <figure><svg viewBox="0 0 100 100" aria-label="How to draw a ring galaxy"><circle cx="50" cy="50" r="38"/><circle class="dot" cx="50" cy="50" r="7"/></svg>Ring</figure>
 </div>
 
-<div class="box try" style="margin-top:4mm">
+<div class="box try" style="margin-top:3mm">
   <img src="site-qr.svg" alt="QR code for the Galaxy Brain website">
-  <div><b>Play Galaxy Brain at home:</b> <b>icg-innovation.github.io/galaxy-brain</b><br>
+  <div><b>Play Galaxy Brain at home:</b><br><b class="nowrap">icg-innovation.github.io/galaxy-brain</b><br>
   <b>Classify real galaxies:</b> go to <b>galaxyzoo.org</b> and sort real Euclid galaxies.
   Your answers help train the next Zoobot.</div>
 </div>
@@ -86,8 +111,9 @@ yourself.</p>
   <img src="../src/galaxy_brain/web/assets/logos/euclid.png" alt="Euclid" onerror="this.remove()">
   <img src="../src/galaxy_brain/web/assets/logos/zooniverse.png" alt="Zooniverse" onerror="this.remove()">
   <img src="../src/galaxy_brain/web/assets/logos/uop.png" alt="University of Portsmouth" onerror="this.remove()">
+  <p style="margin:0;flex:1"><small>Images: ESA/Euclid/Euclid Consortium/NASA.<br>Zoobot: Walmsley et al.; Euclid preparation XLIII.</small></p>
 </div>
-<p><small>Euclid images: ESA/Euclid/Euclid Consortium/NASA. Zoobot: Walmsley et al.; morphology for Euclid described in
-“Euclid preparation XLIII”.</small></p>
+
+</div>
 </body>
 </html>

@@ -27,5 +27,6 @@ def test_certainty_ladder():
     assert decide(probs(spiral=0.75, ring=0.25)) == ("spiral", "sure")
     assert decide(probs(spiral=0.55, ring=0.45)) == ("spiral", "probably")
     assert decide(probs(spiral=0.45, ring=0.2, elliptical=0.2, other=0.15)) == ("spiral", "leaning")
-    assert decide(probs(spiral=0.4, ring=0.35, other=0.25)) == (OTHER, "unknown")  # too close
+    assert decide(probs(spiral=0.4, ring=0.35, other=0.25)) == ("spiral", "either")  # one of two
+    assert decide(probs(spiral=0.35, ring=0.2, elliptical=0.2, other=0.25)) == (OTHER, "unknown")  # too close
     assert decide(probs(other=0.6, spiral=0.4)) == (OTHER, "unknown")

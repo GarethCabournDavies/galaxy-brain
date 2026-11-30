@@ -9,6 +9,11 @@ Zoobot morphology catalogue, then traced from its VIS image: outline, bright
 centre and any extra structure such as spiral arms. Euclid data:
 ESA/Euclid/Euclid Consortium/NASA.
 
+`ambiguous/<a>+<b>/` holds traced drawings that fit two classes equally well,
+such as `elliptical+ring`: an elliptical traced as a circle with a tiny centre
+looks just like a ring drawing. `train.py` trains these towards a 50/50
+answer between the two classes, so the network shows both and answers "???".
+
 Not committed (re-create with the commands below):
 
 - `data/quickdraw/` holds part of Google's

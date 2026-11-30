@@ -84,6 +84,9 @@ function decide(probs, meta) {
   if (p[best] >= R.sure) return [best, "sure"];
   if (p[best] >= R.probably) return [best, "probably"];
   if (p[best] >= R.lean && p[best] - runnerUp >= R.lead) return [best, "leaning"];
+  // Two close galaxy shapes that together are likely: "either" of them.
+  const second = galaxies.filter((c) => c !== best).reduce((a, b) => (p[b] > p[a] ? b : a));
+  if (p[best] >= R.lean && p[best] + p[second] >= (R.pair ?? 1.1)) return [best, "either"];
   return [meta.other, "unknown"];
 }
 

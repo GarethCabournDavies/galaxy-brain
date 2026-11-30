@@ -12,9 +12,12 @@ OTHER = "other"
 CLASSES = GALAXY_CLASSES + HIDDEN_CLASSES + [OTHER]
 # Certainty ladder for the best galaxy shape: "sure" at SURE or more,
 # "probably" at PROBABLY or more, "leaning" at LEAN or more when it is at
-# least LEAD ahead of the runner-up, otherwise "???". The cat is only
-# announced when the network is at least CAT sure, and is never "leaning".
-RULES = {"sure": 0.7, "probably": 0.5, "lean": 0.3, "lead": 0.1, "cat": 0.9}
+# least LEAD ahead of the runner-up. If two galaxy shapes are close but
+# together reach PAIR or more, the answer is "either" of those two (the label
+# is the higher one; the other is the next galaxy shape); otherwise "???".
+# The cat is only announced when the network is at least CAT sure, and is
+# never "leaning" or "either".
+RULES = {"sure": 0.7, "probably": 0.5, "lean": 0.3, "lead": 0.1, "pair": 0.6, "cat": 0.9}
 
 INFO = {
     "elliptical": {
@@ -51,7 +54,11 @@ INFO = {
 
 
 def decide(probs, classes=CLASSES, rules=RULES):
-    """Return (label, level): level is "sure", "probably", "leaning" or "unknown"."""
+    """Return (label, level): level is "sure", "probably", "leaning", "either" or "unknown".
+
+    For "either", the label is the more likely of two galaxy shapes; the other
+    is the next most likely galaxy shape.
+    """
     p = dict(zip(classes, probs))
     if p.get("cat", 0) >= rules["cat"]:
         return "cat", "sure"
@@ -66,4 +73,7 @@ def decide(probs, classes=CLASSES, rules=RULES):
         return best, "probably"
     if p[best] >= rules["lean"] and p[best] - runner_up >= rules["lead"]:
         return best, "leaning"
+    second = max((c for c in galaxies if c != best), key=p.get)
+    if p[best] >= rules["lean"] and p[best] + p[second] >= rules.get("pair", 1.1):
+        return best, "either"
     return OTHER, "unknown"

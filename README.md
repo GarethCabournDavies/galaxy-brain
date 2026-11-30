@@ -23,8 +23,9 @@ DR1 galaxy of the predicted type (see `scripts/fetch_euclid.py`).
 Printable handouts live in `handout/`. `galaxy-cards.pdf` has two A4 pages
 of A6 cards: page 1 is the four shape cards (print a few sets for the stand),
 page 2 is four copies of the take-away explainer card (print as many as
-needed). `galaxy-zoo.pdf` is a one-page explainer about Galaxy Zoo, Euclid
-and Portsmouth.
+needed). `galaxy-zoo.pdf` is a two-page A5 explainer about Galaxy Zoo, Euclid
+and Portsmouth (print double-sided). The kiosk TV also shows the four shapes
+with real Euclid photos while idle, so the shape cards are optional.
 `handout/example-shapes.png` shows examples of the training sketches for each
 galaxy shape.
 

@@ -3,7 +3,7 @@
 Real drawings come from three places: ``data/drawings/<class>/*.png``
 (written by the server's /collect page), ``training_data/traced/<class>/``
 (Euclid galaxies traced by scripts/trace_euclid.py) and Quick, Draw! doodles
-in ``data/quickdraw/`` (cats, and everyday objects as "other"); 15% of them
+in ``data/quickdraw/`` (cats, and everyday objects as "other"); 25% of them
 are held back to measure accuracy on real drawings. Each epoch they are re-augmented with random
 rotation, flips, scaling and stroke thickness (galaxies have no "up"; cats only
 tilt a little), and roughened with blur, gaps and stray marks. Label smoothing
@@ -52,6 +52,25 @@ def augment(img, rng, label=None):
     return img
 
 
+def shake(img, rng, strength=0.04, grid=5):
+    """Warp a drawing with a smooth random displacement, like a shaky hand.
+
+    Lines wobble and the shape's proportions drift a little, so one drawing
+    stands in for many slightly different, less tidy versions of itself.
+    ``strength`` is the typical displacement as a fraction of the image size.
+    """
+    img = img.convert("L")
+    a = torch.from_numpy(np.asarray(img, np.float32))[None, None]
+    h, w = a.shape[-2:]
+    # Coarse random offsets, smoothly interpolated over the whole image.
+    coarse = torch.from_numpy(rng.normal(0, 2 * strength, (1, 2, grid, grid)).astype(np.float32))
+    flow = nn.functional.interpolate(coarse, size=(h, w), mode="bicubic", align_corners=True)
+    ys, xs = torch.meshgrid(torch.linspace(-1, 1, h), torch.linspace(-1, 1, w), indexing="ij")
+    base = torch.stack([xs, ys], -1)[None]
+    out = nn.functional.grid_sample(a, base + flow.permute(0, 2, 3, 1), align_corners=True)
+    return Image.fromarray(out[0, 0].clamp(0, 255).numpy().astype(np.uint8))
+
+
 def roughen(img, rng):
     """Make a drawing messier: blur, gaps in strokes and stray specks.
 
@@ -86,6 +105,24 @@ def load_collected(root):
             grey = to_grey(Image.open(path))
             pools.setdefault(idx, []).append(Image.fromarray((grey * 255).astype(np.uint8)))
     log.info("loaded %d drawings from %s", sum(map(len, pools.values())), root)
+    return pools
+
+
+def load_ambiguous(root):
+    """Return {(class a, class b): [images]} for drawings that fit two classes.
+
+    Folders are named ``<a>+<b>`` (e.g. ``training_data/ambiguous/elliptical+ring``).
+    These are trained towards a 50/50 answer, so the network shows both bars
+    about equally and answers "???" rather than guessing one.
+    """
+    pools = {}
+    for folder in sorted(root.glob("*+*")) if root.exists() else []:
+        a, b = folder.name.split("+")
+        key = (CLASSES.index(a), CLASSES.index(b))
+        for path in sorted(folder.glob("*.png")):
+            grey = to_grey(Image.open(path))
+            pools.setdefault(key, []).append(Image.fromarray((grey * 255).astype(np.uint8)))
+    log.info("loaded %d two-class drawings from %s", sum(map(len, pools.values())), root)
     return pools
 
 
@@ -137,7 +174,7 @@ def merge(*pools):
     return out
 
 
-def split(pools, rng, frac=0.15):
+def split(pools, rng, frac=0.25):
     """Hold back a fraction of every real-drawing pool for validation."""
     train, val = {}, {}
     for idx, imgs in pools.items():
@@ -148,25 +185,42 @@ def split(pools, rng, frac=0.15):
     return train, val
 
 
-def make_dataset(rng, n_synth, pools, copies):
+def make_dataset(rng, n_synth, pools, copies, ambiguous=None):
     """Synthetic sketches for every class, plus augmented real drawings.
 
     Each class gets n_synth synthetic sketches and, if it has real drawings,
     up to twice as many augmented ones (at most `copies` per drawing), so real
     drawings make up most of the data where there are plenty of them.
+    Returns images, labels and second labels (-1 unless the drawing is one of
+    the ``ambiguous`` two-class drawings, whose target is split 50/50).
     """
-    xs, ys = [], []
+    xs, ys, ys2 = [], [], []
     for idx, name in enumerate(CLASSES):
         for _ in range(n_synth):
             img = synth.render(name, rng)
+            if rng.random() < 0.5:  # shaky hand, as for the real drawings below
+                img = shake(img, rng, rng.uniform(0.02, 0.05))
             xs.append(to_input(roughen(img, rng) if rng.random() < 0.6 else img))
             ys.append(idx)
+            ys2.append(-1)
         imgs = pools.get(idx, [])
         for i in rng.integers(0, len(imgs), min(2 * n_synth, len(imgs) * copies)) if imgs else []:
-            xs.append(to_input(roughen(augment(imgs[i], rng, name), rng)))
+            img = augment(imgs[i], rng, name)
+            if rng.random() < 0.8:
+                img = shake(img, rng, rng.uniform(0.02, 0.05))
+            xs.append(to_input(roughen(img, rng)))
             ys.append(idx)
+            ys2.append(-1)
+    for (a, b), imgs in (ambiguous or {}).items():
+        for i in rng.integers(0, len(imgs), len(imgs) * copies):
+            img = augment(imgs[i], rng, CLASSES[a])
+            if rng.random() < 0.8:
+                img = shake(img, rng, rng.uniform(0.02, 0.05))
+            xs.append(to_input(roughen(img, rng)))
+            ys.append(a)
+            ys2.append(b)
     x = torch.tensor(np.stack(xs))[:, None]
-    return x, torch.tensor(ys)
+    return x, torch.tensor(ys), torch.tensor(ys2)
 
 
 def real_dataset(pools):
@@ -178,12 +232,13 @@ def real_dataset(pools):
     return torch.tensor(np.stack(xs))[:, None], torch.tensor(ys)
 
 
-def train(epochs, n_synth, data_dirs, quickdraw_dir, copies, seed):
+def train(epochs, n_synth, data_dirs, quickdraw_dir, copies, seed, ambiguous_dir=None):
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
     real = merge(*(load_collected(d) for d in data_dirs), load_quickdraw(quickdraw_dir, rng))
     real, real_val = split(real, rng)
-    x_val, y_val = make_dataset(np.random.default_rng(seed + 1), max(50, n_synth // 5), {}, 0)
+    ambiguous = load_ambiguous(ambiguous_dir) if ambiguous_dir else {}
+    x_val, y_val, _ = make_dataset(np.random.default_rng(seed + 1), max(50, n_synth // 5), {}, 0)
     x_rval, y_rval = real_dataset(real_val) if any(real_val.values()) else (None, None)
     model = GalaxyBrain()
     opt = torch.optim.Adam(model.parameters(), lr=2e-3, weight_decay=1e-4)
@@ -192,21 +247,24 @@ def train(epochs, n_synth, data_dirs, quickdraw_dir, copies, seed):
     # Cats get only light smoothing so they can clear the 90% cat rule.
     smooth = torch.tensor([CAT_SMOOTHING if c == "cat" else SMOOTHING for c in CLASSES])
 
-    def loss_fn(logits, y):
+    def loss_fn(logits, y, y2):
         eps = smooth[y][:, None]
-        target = (1 - eps) * nn.functional.one_hot(y, len(CLASSES)) + eps / len(CLASSES)
+        hot = nn.functional.one_hot(y, len(CLASSES)).float()
+        two = y2 >= 0  # two-class drawings: half the weight on each class
+        hot[two] = 0.5 * hot[two] + 0.5 * nn.functional.one_hot(y2[two], len(CLASSES)).float()
+        target = (1 - eps) * hot + eps / len(CLASSES)
         return -(target * logits.log_softmax(1)).sum(1).mean()
     stats = {}
     for epoch in range(epochs):
         # Fresh synthetic samples and augmentations every epoch limit overfitting.
-        x, y = make_dataset(rng, n_synth, real, copies)
+        x, y, y2 = make_dataset(rng, n_synth, real, copies, ambiguous)
         model.train()
         perm = torch.randperm(len(x))
         total = 0.0
         for i in range(0, len(x), 64):
             b = perm[i:i + 64]
             opt.zero_grad()
-            loss = loss_fn(model(x[b]), y[b])
+            loss = loss_fn(model(x[b]), y[b], y2[b])
             loss.backward()
             opt.step()
             total += loss.item() * len(b)
@@ -231,11 +289,13 @@ def main(argv=None):
                    help="folders of real drawings, one subfolder per class")
     p.add_argument("--quickdraw", type=Path, default=ROOT / "data" / "quickdraw",
                    help="folder of Quick, Draw! <category>.ndjson files")
+    p.add_argument("--ambiguous", type=Path, default=ROOT / "training_data" / "ambiguous",
+                   help="folders of drawings that fit two classes, named <a>+<b>, trained towards 50/50")
     p.add_argument("--out", type=Path, default=ROOT / "model")
     p.add_argument("--seed", type=int, default=0)
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    model, stats = train(args.epochs, args.synthetic_per_class, args.data, args.quickdraw, args.copies, args.seed)
+    model, stats = train(args.epochs, args.synthetic_per_class, args.data, args.quickdraw, args.copies, args.seed, args.ambiguous)
     from .export import export
     export(model, args.out, extra=stats)
 

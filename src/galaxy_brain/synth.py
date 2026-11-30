@@ -48,10 +48,13 @@ def _blob(rng, r):
     return [np.stack([rr * np.cos(t), rr * np.sin(t)], 1)]
 
 
-def _arm(rng, theta0, r0, r1, turns, pitch_sign):
+def _arm(rng, theta0, r0, r1, turns, pitch_sign, curl=1.0):
+    """One spiral arm from radius r0 to r1. ``curl`` shapes the winding:
+    1 winds evenly, above 1 stays straight then hooks at the tip, below 1
+    winds tightly near the centre then runs straight out."""
     t = np.linspace(0, 1, 60)
     r = r0 + (r1 - r0) * t
-    th = theta0 + pitch_sign * turns * 2 * math.pi * t
+    th = theta0 + pitch_sign * turns * 2 * math.pi * t ** curl
     return np.stack([r * np.cos(th), r * np.sin(th)], 1)
 
 
@@ -67,12 +70,18 @@ def elliptical(rng):
 def spiral(rng):
     if rng.random() < 0.45:  # barred spirals count as spirals for the exhibit
         return barred_spiral(rng)
-    n_arms = rng.choice([2, 2, 2, 3, 4])
+    # Visitors often draw many arms, so 2 to 6 arms, each with its own length,
+    # around a scribbled centre or a small circle.
+    n_arms = rng.choice([2, 2, 3, 3, 4, 4, 5, 6])
     sign = rng.choice([-1, 1])
-    turns = rng.uniform(0.45, 1.0)
-    strokes = _blob(rng, rng.uniform(0.05, 0.1))
+    turns = rng.uniform(0.3, 1.4)
+    curl = rng.choice([0.5, 1.0, 1.0, 2.5])
+    r0 = rng.uniform(0.04, 0.15)
+    strokes = [_ellipse(rng, r0, r0)] if rng.random() < 0.3 else _blob(rng, max(r0, 0.05))
+    offset = rng.uniform(0, 2 * math.pi)
     for i in range(n_arms):
-        strokes.append(_arm(rng, 2 * math.pi * i / n_arms, 0.06, 0.48, turns, sign))
+        theta = offset + 2 * math.pi * i / n_arms + rng.normal(0, 0.15)
+        strokes.append(_arm(rng, theta, r0, rng.uniform(0.32, 0.48), turns * rng.uniform(0.85, 1.15), sign, curl))
     return strokes
 
 

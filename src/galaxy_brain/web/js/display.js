@@ -28,7 +28,7 @@ const STAGES = [
   ["Edge spotters", "Each of these 8 squares is a filter: a tiny 3 × 3 pattern detector slid across your drawing. It lights up wherever it finds its pattern, such as a curve or a diagonal edge. Nobody told it which patterns to look for: it learned them from examples."],
   ["Shape spotters", "These 16 filters look at the edge maps, not your drawing, so they combine edges into bigger pieces: arcs, loops, blobs and lines. The squares get smaller because the picture is shrunk at every step."],
   ["Thinking layers", "Each dot is a neuron. It adds up the signals from the layer before, each multiplied by a weight it learned in training, and lights up if the total is high. Solid orange lines are the strongest \u201cyes\u201d votes, dashed purple lines the strongest \u201cno\u201d."],
-  ["Deciding", "The last layer has one neuron per answer, and their scores become percentages that add up to 100%. The network only names a galaxy if it scores at least 30% with a clear lead; otherwise it says \u201c???\u201d."],
+  ["Deciding", "The last layer has one neuron per answer, and their scores become percentages that add up to 100%. The network names a galaxy if it scores at least 30% with a clear lead. If two shapes are neck and neck but together score at least 60%, it names both; otherwise it says \u201c???\u201d."],
 ];
 
 const canvas = document.getElementById("screen");
@@ -294,8 +294,9 @@ function drawRun(now) {
   // Output neurons with probability bars
   const best = r.probs.indexOf(Math.max(...r.probs));
   const winRow = r.classes.includes(r.prediction) ? rowOf[r.classes.indexOf(r.prediction)] : mystery;
+  const pairRow = r.certainty === "either" ? rowOf[r.classes.indexOf(otherShape(r))] : -1;
   rowProb.forEach((pr, row) => {
-    const [x, y] = oPos[row], v = pr * grow, win = row === winRow && p[4] >= 1;
+    const [x, y] = oPos[row], v = pr * grow, win = (row === winRow || row === pairRow) && p[4] >= 1;
     let label = "???";
     if (row !== mystery) label = meta.info[r.classes[rowOf.indexOf(row)]].name.replace(" galaxy", "");
     else if (win && hidden.includes(r.prediction)) label = `${meta.info[r.prediction].name}!`;
@@ -347,6 +348,13 @@ function drawFocus(r, i) {
   const ty = wrap(`${i + 1} · ${title}`, tx, L.portrait ? y + 44 : dy + s + 44, tw, 34, "#fcb045", 800);
   wrap(body, tx, ty + 48, tw, L.portrait ? 25 : 23);
 }
+
+// For an "either" answer: the other galaxy shape it might be (the next most likely).
+function otherShape(r) {
+  const galaxies = r.classes.filter((c) => !(meta.hidden || []).includes(c) && c !== meta.other && c !== r.prediction);
+  return galaxies.reduce((a, b) => (r.probs[r.classes.indexOf(b)] > r.probs[r.classes.indexOf(a)] ? b : a));
+}
+const shortName = (c) => meta.info[c].name.replace(" galaxy", "").replace(" disk", "");
 
 function pickImage(name, r) {
   // A random photo of the predicted class for every run (weighted, so
@@ -404,15 +412,21 @@ function drawVerdict(r, best, a) {
     }
   }
   const k = P.k;
+  const either = r.certainty === "either" ? otherShape(r) : null;
   const lead = name === meta.other ? "Hmm, that doesn't look like any galaxy I know…"
     : surprise ? "Wait a minute… that's not a galaxy!"
+    : either ? "It's one of these two, but I can't tell which…"
     : r.certainty === "sure" ? "I'm pretty sure that's a…" : r.certainty === "probably" ? "I think that's probably a…"
     : "I don't know… but I'm leaning towards a…";
   let ty = wrap(lead, P.tx, P.ty, P.tw, 28 * k, "#c9c6ee");
-  ty = wrap(name === meta.other ? "???" : surprise ? `It's a ${info.name.toLowerCase()}! 🐱` : info.name,
+  const pct = (c) => Math.round(100 * r.probs[r.classes.indexOf(c)]);
+  ty = wrap(name === meta.other ? "???" : surprise ? `It's a ${info.name.toLowerCase()}! 🐱`
+    : either ? `${shortName(name)} or ${shortName(either).toLowerCase()}?` : info.name,
     P.tx, ty + 50 * k, P.tw, 48 * k, "#fcb045", 800);
-  if (name !== meta.other) { text(`${Math.round(100 * conf)}% sure`, P.tx, ty + 50 * k, 36 * k); ty += 50 * k; }
-  const fact = surprise ? info.fact : `Like ${info.example}. ${info.fact}`;
+  if (either) { text(`${pct(name)}% / ${pct(either)}%`, P.tx, ty + 50 * k, 36 * k); ty += 50 * k; }
+  else if (name !== meta.other) { text(`${Math.round(100 * conf)}% sure`, P.tx, ty + 50 * k, 36 * k); ty += 50 * k; }
+  const fact = either ? "Some drawings could be either shape, and real galaxies can be tricky to sort too."
+    : surprise ? info.fact : `Like ${info.example}. ${info.fact}`;
   if (L.portrait) wrap(fact, P.fx, P.fy, P.fw, 26);
   else wrap(fact, P.tx, ty + 50 * k, P.tw, 22);
   ctx.globalAlpha = 1;
@@ -446,24 +460,74 @@ function drawLogos(right, top, height) {
   }
 }
 
+// Example shapes for visitors to copy: how to draw each one, a real Euclid
+// photo and a one-line hint. Sketches use a 100x100 box, like the play page.
+const EXAMPLES = [
+  { cls: "elliptical", name: "Elliptical", hint: "A smooth oval. No arms.",
+    draw: (c) => { c.ellipse(50, 50, 40, 28, 0, 0, 7); c.moveTo(72, 50); c.ellipse(50, 50, 22, 15, 0, 0, 7); } },
+  { cls: "spiral", name: "Spiral", hint: "A dot with arms curling out.",
+    draw: (c) => { c.addPath(new Path2D("M50 50 C 60 30, 85 35, 85 55 C 85 75, 65 88, 45 85 M50 50 C 40 70, 15 65, 15 45 C 15 25, 35 12, 55 15")); },
+    dot: 6 },
+  { cls: "edge_on", name: "Edge-on", hint: "A thin line with a bulge.",
+    draw: (c) => { c.ellipse(50, 50, 44, 6, 0, 0, 7); c.moveTo(63, 50); c.ellipse(50, 50, 13, 11, 0, 0, 7); } },
+  { cls: "ring", name: "Ring", hint: "A circle with a dot inside.",
+    draw: (c) => { c.arc(50, 50, 38, 0, 7); }, dot: 7 },
+];
+
+function drawExample(ex, x, y, w, now) {
+  // Name, then the sketch and a real photo side by side, then the hint.
+  const s = (w - 20) / 2;
+  ctx.fillStyle = "rgba(26,29,66,0.85)";
+  ctx.beginPath(); ctx.roundRect(x, y, w, s + 130, 18); ctx.fill();
+  text(ex.name, x + w / 2, y + 32, 34, "#fcb045", "center", 800);
+  const sy = y + 62;
+  ctx.save(); ctx.translate(x + 8, sy); ctx.scale(s / 100, s / 100);
+  const path = new Path2D(); ex.draw(path);
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke(path);
+  if (ex.dot) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(50, 50, ex.dot, 0, 7); ctx.fill(); }
+  ctx.restore();
+  const list = galaxyImages[ex.cls] || [];
+  if (list.length) {
+    // Show each photo for 20 s, so repeat visitors see different galaxies.
+    const img = list[Math.floor(now / 20000) % list.length], px = x + w - 8 - s;
+    ctx.save(); ctx.beginPath(); ctx.roundRect(px, sy, s, s, 10); ctx.clip();
+    const sc = Math.max(s / img.width, s / img.height);
+    ctx.drawImage(img, px + (s - img.width * sc) / 2, sy + (s - img.height * sc) / 2, img.width * sc, img.height * sc);
+    ctx.restore();
+  }
+  text(ex.hint, x + w / 2, sy + s + 36, 22, "#c9c6ee", "center", 500);
+}
+
 const BRAND = new Image();
 BRAND.src = "static/assets/logos/galaxy-brain.svg";
 function drawIdle(now) {
+  // The website shows its own shape guide under the screen; the kiosk TV
+  // shows the example shapes here, so nothing needs to be printed.
+  const examples = !LOCAL;
+  const top = examples ? (L.portrait ? 60 : 20) : 90, size = examples ? 200 : 300;
   drawLogos(W / 2 + 170, H - 200, 110);
   if (BRAND.complete && BRAND.naturalWidth) {
     // Gentle pulse, like the brain is thinking.
-    const s = 1 + 0.03 * Math.sin(now / 600), h = 300 * s, w = h;
-    ctx.drawImage(BRAND, W / 2 - w / 2, 90 - (h - 300) / 2, w, h);
+    const sc = 1 + 0.03 * Math.sin(now / 600), h = size * sc;
+    ctx.drawImage(BRAND, W / 2 - h / 2, top - (h - size) / 2, h, h);
   }
-  text("Galaxy Brain", W / 2, H / 2 + 20, 120, "#fcb045", "center", 800);
+  const titleY = examples ? top + size + 60 : H / 2 + 20;
+  text("Galaxy Brain", W / 2, titleY, examples ? 90 : 120, "#fcb045", "center", 800);
   const sub = canvas.dataset.idle || "Draw a galaxy on the touchscreen and watch a neural network think!";
+  const subY = titleY + (examples ? 80 : 100);
   ctx.font = "500 40px system-ui, -apple-system, sans-serif";
-  if (ctx.measureText(sub).width < W - 120) text(sub, W / 2, H / 2 + 120, 40, "#c9c6ee", "center", 500);
+  if (ctx.measureText(sub).width < W - 120) text(sub, W / 2, subY, 40, "#c9c6ee", "center", 500);
   else {
     const words = sub.split(" "), half = Math.ceil(words.length / 2);
-    text(words.slice(0, half).join(" "), W / 2, H / 2 + 110, 40, "#c9c6ee", "center", 500);
-    text(words.slice(half).join(" "), W / 2, H / 2 + 165, 40, "#c9c6ee", "center", 500);
+    text(words.slice(0, half).join(" "), W / 2, subY - 10, 40, "#c9c6ee", "center", 500);
+    text(words.slice(half).join(" "), W / 2, subY + 45, 40, "#c9c6ee", "center", 500);
   }
+  if (!examples) return;
+  // Four in a row on the TV, two by two on a tall screen.
+  const cols = L.portrait ? 2 : 4, gap = 30, w = L.portrait ? 470 : 400;
+  const x0 = (W - cols * w - (cols - 1) * gap) / 2, y0 = subY + (L.portrait ? 110 : 60);
+  const h = (w - 20) / 2 + 130;
+  EXAMPLES.forEach((ex, i) => drawExample(ex, x0 + (i % cols) * (w + gap), y0 + Math.floor(i / cols) * (h + gap), w, now));
 }
 
 // --- previously classified (kiosk only) -------------------------------------
@@ -471,9 +535,13 @@ const HISTORY_COL = 260, HISTORY_ROW = 230, HISTORY_N = 5;
 const history = [];  // newest first: { thumb, label, sure }
 function remember(r) {
   const name = r.prediction, info = meta.info[name];
-  const label = name === meta.other ? "???" : info.name.replace(" galaxy", "").replace(" disk", "");
-  const pct = name === meta.other ? "" : ` ${Math.round(100 * r.probs[r.classes.indexOf(name)])}%`;
-  history.unshift({ thumb: mapImage(r.input), label: label + (r.certainty === "leaning" ? "?" : "") + pct });
+  if (r.certainty === "either") {
+    history.unshift({ thumb: mapImage(r.input), label: `${shortName(name)}/${shortName(otherShape(r)).toLowerCase()}?` });
+  } else {
+    const label = name === meta.other ? "???" : info.name.replace(" galaxy", "").replace(" disk", "");
+    const pct = name === meta.other ? "" : ` ${Math.round(100 * r.probs[r.classes.indexOf(name)])}%`;
+    history.unshift({ thumb: mapImage(r.input), label: label + (r.certainty === "leaning" ? "?" : "") + pct });
+  }
   history.length = Math.min(history.length, HISTORY_N + 1);
 }
 function drawHistory() {
