@@ -96,7 +96,8 @@ def roughen(img, rng):
 def load_collected(root):
     """Return {class index: [greyscale images]} for drawings saved in class folders.
 
-    Used for drawings from the /collect page (data/drawings/) and for traced
+    Used for drawings from the /collect page (data/drawings/), visitor drawings
+    sorted on the /label page (data/visitor_drawings/) and for traced
     Euclid galaxies (training_data/traced/).
     """
     pools = {}
@@ -285,7 +286,8 @@ def main(argv=None):
     p.add_argument("--synthetic-per-class", type=int, default=600)
     p.add_argument("--copies", type=int, default=8, help="augmented copies per collected drawing per epoch")
     p.add_argument("--data", type=Path, nargs="*",
-                   default=[ROOT / "data" / "drawings", ROOT / "training_data" / "traced"],
+                   default=[ROOT / "data" / "drawings", ROOT / "data" / "visitor_drawings",
+                            ROOT / "training_data" / "traced"],
                    help="folders of real drawings, one subfolder per class")
     p.add_argument("--quickdraw", type=Path, default=ROOT / "data" / "quickdraw",
                    help="folder of Quick, Draw! <category>.ndjson files")

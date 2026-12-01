@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galaxy Brain: sort drawings</title>
+<link rel="icon" href="static/assets/logos/galaxy-brain.svg" type="image/svg+xml">
+<link rel="stylesheet" href="static/style.css">
+<style>
+  body { overflow: auto; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .wrap h1 { margin: 0; font-size: 26px; color: var(--accent); }
+  #drawing { width: min(420px, 90vw); aspect-ratio: 1; object-fit: contain; background: #fff; border-radius: 16px; }
+  .guess { color: var(--muted); font-size: 15px; margin: 0; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; width: 100%; }
+  .choices button { font-size: 18px; padding: 14px 10px; }
+  .choices button small { display: block; color: var(--muted); font-weight: 400; font-size: 13px; margin-top: 2px; }
+  .choices .unclear { background: transparent; border: 2px solid var(--muted); color: var(--ink); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; color: var(--muted); }
+  .counts { font-size: 14px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Sort visitor drawings</h1>
+  <p class="guess" id="status">Loading…</p>
+  <img id="drawing" alt="A visitor's drawing">
+  <p class="guess">What was the visitor trying to draw? Keys 1–7 also work; U undoes.</p>
+  <div class="choices" id="choices"></div>
+  <div class="row"><button class="secondary" id="undo">Undo last</button></div>
+  <p class="counts" id="counts"></p>
+</div>
+<script type="module">
+// Sorts drawings saved with --log-visitors into data/visitor_drawings/<class>/,
+// which train.py uses as real drawings. "Not sure" puts a drawing in
+// _unclear/, which training ignores.
+const $ = (id) => document.getElementById(id);
+const UNCLEAR = "_unclear";
+let current = null;
+
+function render(state) {
+  current = state.name;
+  const names = Object.fromEntries(state.classes.map((c) => [c, c === "other" ? "Something else (???)" : state.info[c].name]));
+  names[UNCLEAR] = "Not sure / scribble";
+  if (!$("choices").children.length) {
+    [...state.classes, UNCLEAR].forEach((c, i) => {
+      const b = document.createElement("button");
+      b.innerHTML = `${names[c]}<small>key ${i + 1}</small>`;
+      if (c === UNCLEAR) b.className = "unclear";
+      b.onclick = () => choose(c);
+      b.dataset.label = c;
+      $("choices").append(b);
+    });
+  }
+  // The file name ends with what the network said at the time, e.g. 1795611184_spiral.png.
+  const said = current ? current.replace(/\.png$/, "").split("_").slice(1).join("_") : "";
+  const nice = (c) => (c === "other" ? "???" : c.replace("_", "-"));
+  $("status").textContent = current
+    ? `${state.left} left to sort · the network said: ${nice(said)}`
+      + (state.visitor ? ` · the visitor said they drew: ${nice(state.visitor)} (check before agreeing)` : "")
+    : "All drawings sorted. Retrain on the laptop to use them.";
+  // Outline the visitor's own answer; it still needs a person to choose it.
+  for (const b of $("choices").children) b.style.outline = b.dataset.label === state.visitor ? "3px solid #fff" : "";
+  $("drawing").style.visibility = current ? "visible" : "hidden";
+  if (current) $("drawing").src = `api/label/image/${encodeURIComponent(current)}`;
+  for (const b of $("choices").children) b.disabled = !current;
+  $("counts").textContent = "Sorted so far: " + Object.entries(state.counts)
+    .map(([c, n]) => `${names[c] || c} ${n}`).join(" · ");
+}
+
+async function call(url, body) {
+  const r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  if (r.ok) render(await r.json());
+  else $("status").textContent = (await r.json().catch(() => ({}))).detail || `Error ${r.status}`;
+}
+const choose = (label) => current && call("api/label", { name: current, label });
+$("undo").onclick = () => call("api/label/undo", {});
+document.addEventListener("keydown", (e) => {
+  const buttons = [...$("choices").children];
+  const n = Number(e.key);
+  if (n >= 1 && n <= buttons.length) choose(buttons[n - 1].dataset.label);
+  else if (e.key.toLowerCase() === "u") $("undo").click();
+});
+call("api/label/next");
+</script>
+</body>
+</html>

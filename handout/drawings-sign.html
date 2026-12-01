@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Galaxy Brain: we keep the drawings</title>
+<!-- One A4 page, for the stand while visitor drawings are being saved. -->
+<style>
+  @page { size: A4; margin: 16mm; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1a1c33; margin: 0; line-height: 1.35; }
+  .titlerow { display: flex; align-items: center; gap: 6mm; margin-bottom: 8mm; }
+  .titlerow img { width: 30mm; height: 30mm; }
+  h1 { color: #b8560f; font-size: 34pt; margin: 0; line-height: 1.1; }
+  .lede { font-size: 20pt; margin: 0 0 8mm; }
+  .points { display: grid; gap: 5mm; margin: 0 0 10mm; }
+  .point { display: flex; gap: 5mm; align-items: flex-start; background: #f3f1fb; border-radius: 4mm; padding: 5mm 6mm; font-size: 16pt; }
+  .point b { color: #3b2a7a; }
+  .icon { font-size: 26pt; line-height: 1; flex: none; width: 13mm; text-align: center; }
+  .optout { border: 1mm solid #fcb045; background: #fff4e6; border-radius: 4mm; padding: 6mm; font-size: 19pt; text-align: center; }
+  .logos { display: flex; gap: 10mm; align-items: center; margin-top: 12mm; }
+  .logos img { height: 14mm; }
+</style>
+</head>
+<body>
+<div class="titlerow">
+  <img src="../src/galaxy_brain/web/assets/logos/galaxy-brain.svg" alt="Galaxy Brain logo">
+  <h1>Your drawing helps Galaxy Brain learn</h1>
+</div>
+<p class="lede">Today we are keeping the galaxy drawings made on this stand, so we can teach
+the network what real people's drawings look like.</p>
+
+<div class="points">
+  <div class="point"><span class="icon">✏️</span><div><b>We only keep the drawing.</b> No names, no photos,
+  no ages, nothing else about you.</div></div>
+  <div class="point"><span class="icon">🧠</span><div><b>We use it to train the network.</b> We sort the
+  drawings by shape and teach Galaxy Brain with them, so it gets better at recognising galaxies.</div></div>
+  <div class="point"><span class="icon">🔒</span><div><b>They stay with us.</b> Drawings are kept by the
+  University of Portsmouth's Galaxy Brain team and are not shared or published.</div></div>
+</div>
+
+<div class="optout"><b>Don't want your drawing kept?</b><br>Just tell a member of staff and we'll delete it.</div>
+
+<div class="logos">
+  <img src="../src/galaxy_brain/web/assets/logos/uop.png" alt="University of Portsmouth" onerror="this.remove()">
+</div>
+</body>
+</html>

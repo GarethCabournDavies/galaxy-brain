@@ -74,3 +74,23 @@ def test_two_tablets_queue_in_order(client):
         assert display.receive_json()["type"] == "result"
         display.send_json({"type": "done"})
         assert b.receive_json() == {"type": "state", "busy": False}
+
+
+def test_wrong_answer_is_a_suggestion_until_sorted(tmp_path):
+    torch.manual_seed(0)
+    export(GalaxyBrain(), tmp_path / "model")
+    log, sorted_dir = tmp_path / "visitor_log", tmp_path / "visitor_drawings"
+    client = TestClient(create_app(tmp_path / "model", visitor_log=log, label_dir=log, labelled_dir=sorted_dir))
+    with client.websocket_connect("/ws?role=draw") as draw:
+        draw.receive_json()
+        draw.send_json({"type": "submit", "image": data_url()})
+        draw.receive_json()  # no display: unlocked straight away
+        draw.send_json({"type": "correction", "label": "ring"})
+        draw.send_json({"type": "correction", "label": "cat"})  # not offered on the tablet: ignored
+    # The suggestion sits beside the saved drawing; nothing is sorted yet.
+    state = client.get("/api/label/next").json()
+    assert state["visitor"] == "ring" and state["left"] == 1 and not sorted_dir.exists()
+    # A person confirms it on /label; the drawing and its note move together.
+    client.post("/api/label", json={"name": state["name"], "label": "ring"})
+    assert len(list((sorted_dir / "ring").glob("*.png"))) == 1
+    assert len(list((sorted_dir / "ring").glob("*.json"))) == 1

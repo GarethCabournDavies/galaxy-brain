@@ -13,6 +13,7 @@ site/
 # visitor drawings and collected training drawings (consent/privacy)
 data/drawings/
 data/visitor_log/
+data/visitor_drawings/
 # downloaded or cached third-party data, re-creatable (see training_data/README.md)
 data/quickdraw/
 data/euclid_cache/

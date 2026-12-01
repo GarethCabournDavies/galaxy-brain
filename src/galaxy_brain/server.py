@@ -6,6 +6,7 @@ Pages:
   /play      one-window version: draw and watch on the same screen, with
              the network running in the browser (also the static web build)
   /collect   labelled drawing collection for training (only with --collect)
+  /label     sort saved visitor drawings into classes (only with --label)
 
 The pages talk over one WebSocket hub (/ws). A drawing submitted from the
 touchscreen is classified and queued; the display plays queued drawings one
@@ -30,7 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import synth
-from .classes import CLASSES, GALAXY_CLASSES, RULES, decide
+from .classes import CLASSES, GALAXY_CLASSES, OTHER, RULES, decide
 from .layers import LAYER_NAMES
 from .preprocess import decode_data_url, to_input
 
@@ -175,7 +176,7 @@ class Sample(BaseModel):
     image: str
 
 
-def create_app(model_dir, collect_dir=None, visitor_log=None):
+def create_app(model_dir, collect_dir=None, visitor_log=None, label_dir=None, labelled_dir=None):
     app = FastAPI(title="Galaxy Brain")
 
     @app.middleware("http")
@@ -204,6 +205,7 @@ def create_app(model_dir, collect_dir=None, visitor_log=None):
         return FileResponse(WEB / "collect.html")
 
     saved = []  # paths saved this session, newest last, so the page can undo
+    last_saved = {}  # tablet websocket -> (its latest saved visitor drawing, what the network said)
 
     def counts():
         root = Path(collect_dir)
@@ -237,6 +239,72 @@ def create_app(model_dir, collect_dir=None, visitor_log=None):
         log.info("removed %s", path)
         return {"removed": path.parent.name, "counts": counts()}
 
+    # --- sorting saved visitor drawings ------------------------------------
+    # Drawings saved with --log-visitors are sorted by a person into
+    # labelled_dir/<class>/ (or _unclear/), which train.py reads as real
+    # drawings. Each move is remembered so the page can undo it.
+    LABELS = CLASSES + ["_unclear"]
+    moves = []  # (from path, to path), newest last
+
+    def unsorted():
+        return sorted(p.name for p in Path(label_dir).glob("*.png"))
+
+    def sorted_counts():
+        return {c: len(list((Path(labelled_dir) / c).glob("*.png"))) for c in LABELS}
+
+    @app.get("/label")
+    def label_page():
+        if label_dir is None:
+            raise HTTPException(404, "labelling disabled; start the server with --label DIR")
+        return FileResponse(WEB / "label.html")
+
+    @app.get("/api/label/next")
+    def label_next():
+        if label_dir is None:
+            raise HTTPException(404, "labelling disabled")
+        names = unsorted()
+        note = Path(label_dir) / Path(names[0]).with_suffix(".json") if names else None
+        visitor = json.loads(note.read_text()).get("visitor") if note and note.exists() else None
+        return {"name": names[0] if names else None, "visitor": visitor, "left": len(names),
+                "counts": sorted_counts(), "classes": CLASSES, "info": clf.meta["info"]}
+
+    @app.get("/api/label/image/{name}")
+    def label_image(name: str):
+        path = Path(label_dir) / Path(name).name
+        if label_dir is None or not path.exists():
+            raise HTTPException(404, "no such drawing")
+        return FileResponse(path)
+
+    class Label(BaseModel):
+        name: str
+        label: str
+
+    @app.post("/api/label")
+    def label_save(item: Label):
+        src = Path(label_dir or ".") / Path(item.name).name
+        if label_dir is None or item.label not in LABELS or not src.exists():
+            raise HTTPException(400, "labelling disabled, unknown label or missing drawing")
+        out = Path(labelled_dir) / item.label
+        out.mkdir(parents=True, exist_ok=True)
+        dst = out / src.name
+        src.rename(dst)
+        if src.with_suffix(".json").exists():  # the visitor's suggestion goes with it
+            src.with_suffix(".json").rename(dst.with_suffix(".json"))
+        moves.append((src, dst))
+        log.info("labelled %s as %s", src.name, item.label)
+        return label_next()
+
+    @app.post("/api/label/undo")
+    def label_undo():
+        if label_dir is None or not moves:
+            raise HTTPException(400, "nothing to undo")
+        src, dst = moves.pop()
+        dst.rename(src)
+        if dst.with_suffix(".json").exists():
+            dst.with_suffix(".json").rename(src.with_suffix(".json"))
+        log.info("unlabelled %s", src.name)
+        return label_next()
+
     @app.get("/api/meta")
     def meta():
         return clf.meta
@@ -267,12 +335,25 @@ def create_app(model_dir, collect_dir=None, visitor_log=None):
                     log.info("classified drawing as %s (%.0f%%)", result["prediction"], 100 * max(result["probs"]))
                     if visitor_log:
                         Path(visitor_log).mkdir(parents=True, exist_ok=True)
-                        img.save(Path(visitor_log) / f"{int(time.time())}_{result['prediction']}.png")
+                        path = Path(visitor_log) / f"{int(time.time())}_{result['prediction']}.png"
+                        img.save(path)
+                        last_saved[ws] = (path, result["prediction"])
                     await hub.submit(ws, result)
                 elif msg.get("type") == "focus" and role == "draw":
                     # A tablet picked a network stage to explain on the display.
                     stage = msg.get("stage")
                     await hub.send("display", {"type": "focus", "stage": stage if isinstance(stage, int) else None})
+                elif msg.get("type") == "correction" and role == "draw":
+                    # "Wrong answer?": what the visitor meant to draw. Kept as a
+                    # suggestion beside the saved drawing for staff to confirm on
+                    # /label; it is not a training label until then.
+                    label = msg.get("label")
+                    if label in GALAXY_CLASSES + [OTHER] and ws in last_saved:
+                        path, said = last_saved[ws]
+                        path.with_suffix(".json").write_text(json.dumps({"network": said, "visitor": label}))
+                        log.info("visitor says %s was meant to be %s", path.name, label)
+                    else:
+                        log.info("visitor correction %r not saved (drawings are not being kept)", label)
                 elif msg.get("type") == "demo" and role == "draw":
                     await hub.send("display", {"type": "demo"})  # staff menu: play a demo now
                 elif msg.get("type") == "done" and role == "display":
@@ -280,6 +361,7 @@ def create_app(model_dir, collect_dir=None, visitor_log=None):
         except WebSocketDisconnect:
             pass
         finally:
+            last_saved.pop(ws, None)
             await hub.drop(ws)
             log.info("%s disconnected", role)
 
@@ -295,11 +377,15 @@ def main(argv=None):
     p.add_argument("--data", type=Path, default=ROOT / "data" / "drawings")
     p.add_argument("--log-visitors", type=Path, default=None,
                    help="save visitor drawings here (only with visitor consent)")
+    p.add_argument("--label", type=Path, default=None, metavar="DIR",
+                   help="enable the /label page, to sort the saved visitor drawings in DIR into classes")
+    p.add_argument("--labelled", type=Path, default=ROOT / "data" / "visitor_drawings",
+                   help="where /label puts sorted drawings, one subfolder per class")
     p.add_argument("-v", "--verbose", action="store_true")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(asctime)s %(name)s %(message)s")
     import uvicorn
-    app = create_app(args.model, args.data if args.collect else None, args.log_visitors)
+    app = create_app(args.model, args.data if args.collect else None, args.log_visitors, args.label, args.labelled)
     uvicorn.run(app, host=args.host, port=args.port)
 
 

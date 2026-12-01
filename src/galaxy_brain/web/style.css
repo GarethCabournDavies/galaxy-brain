@@ -39,7 +39,7 @@ select { font: inherit; font-size: clamp(18px, 3vw, 28px); padding: 0.4em; borde
 
 /* Network step buttons on the drawing tablet, shown after an answer. */
 .stages { display: flex; flex-direction: column; gap: 8px; align-items: center; }
-.stages[hidden] { display: none; }
+.stages[hidden], .stages [hidden] { display: none; }
 .stages span { color: var(--muted); }
 .stages div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .stages button { font-size: 18px; padding: 0.5em 1.1em; }

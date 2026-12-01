@@ -302,8 +302,60 @@ sudo systemctl stop galaxy-brain
 Drawings are saved under `data/drawings/<class>/` and are not committed to
 git. Copy them to the training laptop with `scp -r`.
 
-`--log-visitors DIR` saves every visitor's drawing. Only use it with clear
-consent signage on the stand.
+## Keeping visitor drawings to improve the network (optional)
+
+The network learns best from real visitors' drawings. To keep them:
+
+1. **Put up the sign.** Print `handout/drawings-sign.pdf` and display it on the
+   stand whenever drawings are being kept. Check with your institution's data
+   protection guidance first; the sign says only the drawing is kept.
+2. **Turn on saving for the event:**
+
+   ```bash
+   sudo sed -i 's|galaxy-brain --|galaxy-brain --log-visitors /home/pi/galaxy-brain/data/visitor_log --|' /etc/systemd/system/galaxy-brain.service
+   sudo systemctl daemon-reload && sudo systemctl restart galaxy-brain
+   ```
+
+   Each drawing sent from a tablet is saved as
+   `data/visitor_log/<time>_<what the network said>.png`.
+3. **If someone asks for their drawing to be deleted,** it is the newest file
+   (or one of the newest, if several tablets are in use):
+
+   ```bash
+   ls -t ~/galaxy-brain/data/visitor_log | head -3
+   rm ~/galaxy-brain/data/visitor_log/<file name>
+   ```
+
+4. **Turn saving off after the event:**
+
+   ```bash
+   sudo sed -i 's|--log-visitors [^ ]* ||' /etc/systemd/system/galaxy-brain.service
+   sudo systemctl daemon-reload && sudo systemctl restart galaxy-brain
+   ```
+
+5. **Copy the drawings to the training laptop,** then delete them from the Pi:
+
+   ```bash
+   scp -r pi@<hostname>.local:galaxy-brain/data/visitor_log ./data/
+   ```
+
+6. **Sort them on the laptop.** Start the server with the labelling page and
+   open `http://localhost:8000/label`:
+
+   ```bash
+   .venv/bin/galaxy-brain --port 8000 --label data/visitor_log
+   ```
+
+   For each drawing, pick what the visitor was trying to draw (keys 1–7 work
+   too, U undoes). Drawings move into `data/visitor_drawings/<class>/`;
+   "Not sure / scribble" goes to `_unclear/` and is not used. The page also
+   shows what the network said at the time, and, if the visitor pressed
+   **Wrong answer?** on the tablet, what they said they drew (outlined).
+   Visitors' answers are only suggestions: nothing is used for training until
+   someone sorts it here.
+7. **Retrain** (see the README). `galaxy-brain-train` reads
+   `data/visitor_drawings/` automatically, holding a quarter of them back to
+   measure accuracy. Visitor drawings are never committed to git.
 
 ## Troubleshooting
 

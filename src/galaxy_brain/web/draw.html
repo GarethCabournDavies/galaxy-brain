@@ -29,6 +29,12 @@
     <span>How did it decide? Tap a step to see it on the big screen:</span>
     <div></div>
   </div>
+  <div class="stages" id="fix" hidden>
+    <button class="secondary" id="wrong">Wrong answer? Tell us what you drew</button>
+    <span id="fix-ask" hidden>What were you trying to draw?</span>
+    <div id="fix-choices" hidden></div>
+    <span id="fix-thanks" hidden>Thanks! A person will check it before Galaxy Brain learns from it.</span>
+  </div>
   <div class="bar">
     <button class="secondary" id="clear">Clear</button>
     <button class="secondary" id="undo">Undo</button>
@@ -97,8 +103,31 @@ const stepButtons = STEP_NAMES.map((name, i) => {
   return b;
 });
 const markStep = (k) => stepButtons.forEach((b, i) => b.setAttribute("aria-pressed", i === k));
-function showSteps() { markStep(5); $("stages").hidden = false; }
-function hideSteps() { $("stages").hidden = true; }
+function showSteps() { markStep(5); $("stages").hidden = false; showFix(); }
+function hideSteps() { $("stages").hidden = true; $("fix").hidden = true; }
+
+// "Wrong answer?": the visitor says what they meant to draw. The server keeps
+// it next to the saved drawing (only when drawings are being saved) as a
+// suggestion for staff to check on the /label page; it is never used for
+// training until a person has confirmed it.
+const FIX_CHOICES = [["elliptical", "Elliptical"], ["spiral", "Spiral"], ["edge_on", "Edge-on"],
+  ["ring", "Ring"], ["other", "Something else"]];
+for (const [label, name] of FIX_CHOICES) {
+  const b = document.createElement("button");
+  b.className = "secondary"; b.textContent = name;
+  b.onclick = () => {
+    link.send({ type: "correction", label });
+    $("fix-ask").hidden = $("fix-choices").hidden = true;
+    $("fix-thanks").hidden = false;
+    armTimers();
+  };
+  $("fix-choices").append(b);
+}
+function showFix() {
+  $("fix").hidden = false; $("wrong").hidden = false;
+  $("fix-ask").hidden = $("fix-choices").hidden = $("fix-thanks").hidden = true;
+}
+$("wrong").onclick = () => { $("wrong").hidden = true; $("fix-ask").hidden = $("fix-choices").hidden = false; armTimers(); };
 
 function armTimers() {
   $("done").disabled = pad.empty;
