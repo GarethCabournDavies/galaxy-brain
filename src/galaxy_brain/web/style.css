@@ -1,7 +1,24 @@
+/* Fonts shared with the other ICG exhibits, all under the SIL Open Font
+   Licence (assets/fonts/OFL.txt): Encode Sans Expanded ExtraBold for
+   headings, Kalam Bold for the optional extras shown after an answer, and
+   Open Sans for everything else. */
+@font-face { font-family: "Kalam"; font-weight: 700;
+  src: url("assets/fonts/Kalam-Bold.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Encode Sans Expanded"; font-weight: 800;
+  src: url("assets/fonts/EncodeSansExpanded-ExtraBold.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Open Sans"; font-weight: 400;
+  src: url("assets/fonts/OpenSans-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Open Sans"; font-weight: 600;
+  src: url("assets/fonts/OpenSans-SemiBold.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Open Sans"; font-weight: 700;
+  src: url("assets/fonts/OpenSans-Bold.ttf") format("truetype"); font-display: swap; }
 :root {
+  --head-font: "Encode Sans Expanded", system-ui, sans-serif;
   --bg: #05060f; --panel: #0d1024; --ink: #f4f1ff; --muted: #8a8fb8;
   --accent: #fcb045; --accent2: #b14aed; --danger: #ff5d73;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --body-font: "Open Sans", system-ui, sans-serif;
+  --note-font: "Kalam", system-ui, sans-serif;
+  font-family: var(--body-font);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden;
@@ -11,7 +28,7 @@ button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; paddi
 button.secondary { background: var(--panel); color: var(--ink); border: 2px solid var(--muted); }
 button:disabled { opacity: 0.4; }
 .app { display: grid; grid-template-rows: auto 1fr auto; height: 100%; gap: 12px; padding: 16px; }
-.title { font-size: clamp(22px, 4vw, 44px); font-weight: 800; text-align: center; margin: 0; }
+.title { font-family: var(--head-font); font-size: clamp(22px, 4vw, 44px); font-weight: 800; text-align: center; margin: 0; }
 .title span { color: var(--accent); }
 .hint { text-align: center; color: var(--muted); margin: 4px 0 0; font-size: clamp(14px, 2vw, 22px); }
 .pad { position: relative; border-radius: 20px; background: radial-gradient(circle at 50% 40%, #151a3a, var(--panel));
@@ -29,7 +46,7 @@ select { font: inherit; font-size: clamp(18px, 3vw, 28px); padding: 0.4em; borde
 .logos img { height: clamp(32px, 6vh, 56px); width: auto; }
 .overlay.staff { position: fixed; z-index: 10; background: rgba(5, 6, 15, 0.92); }
 .staff-box { display: flex; flex-direction: column; gap: 12px; width: min(420px, 90vw); text-align: center; }
-.staff-box h2 { margin: 0; color: var(--accent); }
+.staff-box h2 { font-family: var(--head-font); font-weight: 800; margin: 0; color: var(--accent); }
 .staff-box p { margin: 0; font-size: 18px; color: var(--muted); }
 .staff-box small { color: var(--muted); font-size: 14px; }
 .title { touch-action: none; -webkit-touch-callout: none; }
@@ -41,25 +58,34 @@ select { font: inherit; font-size: clamp(18px, 3vw, 28px); padding: 0.4em; borde
 .stages { display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .stages[hidden], .stages [hidden] { display: none; }
 .stages span { color: var(--muted); }
+.stages > span, #wrong { font-family: var(--note-font); font-weight: 700; font-size: 20px; }
 .stages div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .stages button { font-size: 18px; padding: 0.5em 1.1em; }
 .stages button[aria-pressed="true"] { background: var(--accent); color: #05060f; border-color: var(--accent); }
 
-/* Drawing tablet: a square drawing box. In landscape the buttons sit in a
-   column beside it; in portrait they sit underneath. */
+/* Drawing tablet: a square drawing box that shrinks to leave room for every
+   button, so nothing is ever cut off or needs scrolling. On wide screens the
+   buttons sit in a column beside it; on tall or nearly square screens they
+   sit underneath. */
 .app.draw { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas: "head head" "pad side"; }
 .app.draw > :first-child { grid-area: head; }
-.app.draw .pad { grid-area: pad; height: 100%; width: auto; aspect-ratio: 1; max-width: 70vw; }
+.app.draw .pad { grid-area: pad; height: 100%; width: auto; aspect-ratio: 1; max-width: 62vw; max-height: 62vw;
+  justify-self: center; min-height: 0; }
 .app.draw .side { grid-area: side; display: flex; flex-direction: column; justify-content: center;
-  gap: 16px; min-height: 0; overflow: auto; }
-.app.draw .bar { flex-direction: column; align-items: stretch; }
-.app.draw .bar button { padding: 0.5em 1.2em; }
-.app.draw .logos { margin: 8px auto 0; }
-@media (orientation: portrait) {
-  .app.draw { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 12px; min-height: 0; min-width: 0; overflow-y: auto; }  /* scrolls only on very small screens */
+.app.draw .bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.app.draw .bar button { padding: 0.45em 1em; font-size: clamp(18px, 2.1vw, 28px); }
+.app.draw .bar #done, .app.draw .bar #demo, .app.draw .logos { grid-column: 1 / -1; }
+.app.draw .logos { margin: 4px auto 0; }
+.app.draw .stages button { font-size: 16px; padding: 0.4em 0.9em; }
+@media (max-aspect-ratio: 5/4) {
+  .app.draw { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas: "head" "pad" "side"; }
-  .app.draw .pad { width: min(100%, 62vh); height: auto; max-width: none; justify-self: center; }
-  .app.draw .side { justify-content: flex-start; }
-  .app.draw .bar { flex-direction: row; justify-content: center; }
+  .app.draw .pad { max-width: 100%; max-height: calc(100vw - 32px); }
+  .app.draw .bar { display: flex; flex-wrap: wrap; justify-content: center; }
+  .app.draw .logos { margin: 0 0 0 auto; }
 }
+
+/* Page headings use the heading font. */
+h1, h2, h3 { font-family: var(--head-font); font-weight: 800; }

@@ -25,7 +25,8 @@ of A6 cards: page 1 is the four shape cards (print a few sets for the stand),
 page 2 is four copies of the take-away explainer card (print as many as
 needed). `drawings-sign.pdf` is an A4 sign for the stand saying visitor
 drawings are kept (see docs/pi-setup.md). `galaxy-zoo.pdf` is a two-page A5 explainer about Galaxy Zoo, Euclid
-and Portsmouth (print double-sided). The kiosk TV also shows the four shapes
+and Portsmouth (print double-sided). `how-it-works.pdf` is a two-page A5 explainer of
+how the network works and learned, for interested visitors (print double-sided). The kiosk TV also shows the four shapes
 with real Euclid photos while idle, so the shape cards are optional.
 `handout/example-shapes.png` shows examples of the training sketches for each
 galaxy shape.
@@ -38,13 +39,44 @@ touchscreen ──draw──► server (Raspberry Pi) ──activations──►
                       ◄────────── "done" (unlocks touchscreen) ─┘
 ```
 
+The tablet and TV are ordinary web pages (plain HTML and JavaScript, no
+framework): the tablet draws on an HTML canvas, and the TV draws the whole
+animation itself on another canvas. Both stay connected to a small Python
+server on the Pi (or Chromebook) over a WebSocket, so the server can push
+messages to either page at any time.
+
+When a visitor presses Send:
+
+1. The tablet sends the drawing to the server as a PNG.
+2. The server crops it to the ink, pads it to a square and shrinks it to
+   28×28 pixels.
+3. The server runs the network on the CPU with ONNX Runtime, which takes a few
+   milliseconds even on a Pi.
+4. It sends the TV what every layer produced, not just the answer, and the TV
+   animates those real values layer by layer.
+
+The website version has no server: the same model file runs in the visitor's
+browser with ONNX Runtime Web, so drawings never leave their device.
+
+The network is our own. It is written in PyTorch from standard layer types
+(`Conv2d`, `MaxPool2d`, `Linear`), but every weight, including every
+convolutional filter, is trained from scratch on this project's data; nothing
+is pretrained or downloaded. The "edge spotters" and "shape spotters" on the
+TV are whatever patterns training found useful. Training (see
+[Training](#training)) runs on a laptop in minutes and exports
+`model/galaxy_brain.onnx`, a file of about 114 KB committed to git, so the Pi
+gets a new model with `git pull` and needs ONNX Runtime but not PyTorch.
+
 - **Server** (`src/galaxy_brain/server.py`): a FastAPI app that serves the
   pages and runs the model with ONNX Runtime. All pages talk over one
-  WebSocket (`/ws`). The touchscreen stays locked while the TV animates, and
-  unlocks when the display reports it has finished, or after 25 s.
+  WebSocket (`/ws`). Drawings from several tablets queue and play in turn; a
+  tablet stays locked while its drawing animates, and unlocks when the display
+  reports it has finished, or after 25 s. It also saves visitor drawings and
+  serves the `/label` sorting page.
 - **Model** (`src/galaxy_brain/model.py`): a deliberately tiny CNN whose every
   unit is shown on screen. Input 28×28 → conv 8 → conv 16 → dense 32 → 24 → 16 → 12 → 6
-  outputs. The ONNX export returns every layer's activations.
+  outputs (elliptical, spiral, edge-on, ring, cat and "???"). The ONNX export
+  returns every layer's activations.
 - **Preprocessing** (`src/galaxy_brain/preprocess.py`): shared by training and
   the server. It crops to the ink, pads to a square, and shrinks to 28×28.
 - **Display** (`web/js/display.js`): renders on a canvas, left to right at

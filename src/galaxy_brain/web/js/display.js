@@ -116,8 +116,12 @@ function background(now, w = W, h = H) {
 
 // --- drawing helpers -------------------------------------------------------
 const ease = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+// Headings (weight 800 and up) use the heading font from style.css; other text Open Sans.
+const HEAD_FONT = '"Encode Sans Expanded", system-ui, sans-serif';
+const BODY_FONT = '"Open Sans", system-ui, sans-serif';
+const fontFor = (weight, size) => `${weight} ${size}px ${weight >= 800 ? HEAD_FONT : BODY_FONT}`;
 function text(str, x, y, size, color = "#f4f1ff", align = "left", weight = 700) {
-  ctx.font = `${weight} ${size}px system-ui, -apple-system, sans-serif`;
+  ctx.font = fontFor(weight, size);
   ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle";
   ctx.fillText(str, x, y);
 }
@@ -406,7 +410,7 @@ function drawVerdict(r, best, a) {
     ctx.restore();
     if (img.credit) {
       // Shrink the credit to fit under the photo, so it never spills out of the box.
-      ctx.font = "500 13px system-ui, sans-serif";
+      ctx.font = fontFor(500, 13);
       const size = Math.max(8, 13 * Math.min(1, ph.w / ctx.measureText(img.credit).width));
       text(img.credit, ph.x + ph.w / 2, ph.y + ph.h + 14, size, "#8a8fb8", "center", 500);
     }
@@ -433,7 +437,7 @@ function drawVerdict(r, best, a) {
 }
 function wrap(str, x, y, maxW, size, color = "#e6e3ff", weight = 500) {
   // Word-wrapped text; returns the y of the last line.
-  ctx.font = `${weight} ${size}px system-ui, sans-serif`;
+  ctx.font = fontFor(weight, size);
   let line = "";
   for (const word of str.split(" ")) {
     if (ctx.measureText(line + word).width > maxW && line) { text(line.trim(), x, y, size, color, "left", weight); line = ""; y += size * 1.3; }
@@ -507,15 +511,27 @@ function drawIdle(now) {
   const top = examples ? (L.portrait ? 60 : 20) : 90, size = examples ? 200 : 300;
   drawLogos(W / 2 + 170, H - 200, 110);
   if (BRAND.complete && BRAND.naturalWidth) {
-    // Gentle pulse, like the brain is thinking.
-    const sc = 1 + 0.03 * Math.sin(now / 600), h = size * sc;
-    ctx.drawImage(BRAND, W / 2 - h / 2, top - (h - size) / 2, h, h);
+    // The logo stays still; a soft light over the brain brightens and fades,
+    // like the brain is thinking. Logo units: the brain's centre is at
+    // (120, 98) of 220, inside the inner circle of radius 80 at (110, 110).
+    const x0 = W / 2 - size / 2, u = size / 220;
+    ctx.drawImage(BRAND, x0, top, size, size);
+    const glow = 0.5 + 0.5 * Math.sin(now / 700);
+    const g = ctx.createRadialGradient(x0 + 120 * u, top + 98 * u, 0, x0 + 120 * u, top + 98 * u, 60 * u);
+    g.addColorStop(0, `rgba(255, 236, 190, ${0.15 + 0.4 * glow})`);
+    g.addColorStop(0.5, `rgba(252, 176, 69, ${0.08 + 0.22 * glow})`);
+    g.addColorStop(1, "rgba(252, 176, 69, 0)");
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x0 + 110 * u, top + 110 * u, 80 * u, 0, 2 * Math.PI); ctx.clip();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = g; ctx.fillRect(x0, top, size, size);
+    ctx.restore();
   }
   const titleY = examples ? top + size + 60 : H / 2 + 20;
   text("Galaxy Brain", W / 2, titleY, examples ? 90 : 120, "#fcb045", "center", 800);
   const sub = canvas.dataset.idle || "Draw a galaxy on the touchscreen and watch a neural network think!";
   const subY = titleY + (examples ? 80 : 100);
-  ctx.font = "500 40px system-ui, -apple-system, sans-serif";
+  ctx.font = fontFor(500, 40);
   if (ctx.measureText(sub).width < W - 120) text(sub, W / 2, subY, 40, "#c9c6ee", "center", 500);
   else {
     const words = sub.split(" "), half = Math.ceil(words.length / 2);
@@ -647,6 +663,9 @@ addEventListener("keydown", (e) => {
 });
 window.galaxyBrain = { show: startRun, focus: focusStage, current: () => (run && run.focus != null ? run.focus : null) };
 
+// The canvas only uses a web font once it has loaded.
+await Promise.all([`800 20px ${HEAD_FONT}`, ...[400, 600, 700].map((w) => `${w} 20px ${BODY_FONT}`)]
+  .map((f) => document.fonts.load(f).catch(() => {})));
 meta = await getMeta();
 // Real Euclid images per class (see scripts/fetch_euclid.py); a class with none just shows text.
 const listing = await getGalaxyImages();

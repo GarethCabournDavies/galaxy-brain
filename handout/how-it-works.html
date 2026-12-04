@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Galaxy Brain: how it works</title>
+<!-- Two A5 pages for interested visitors: print double-sided, or as an A4 booklet sheet.
+     The layer pictures in how-it-works/ are the network's real activations for one
+     computer-drawn spiral. -->
+<style>
+  @page { size: A5; margin: 10mm 11mm; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1a1c33; margin: 0; line-height: 1.38; font-size: 9.1pt; }
+  .page + .page { break-before: page; }
+  h1 { color: #b8560f; font-size: 17pt; margin: 0; }
+  h2 { color: #3b2a7a; font-size: 12pt; margin: 4mm 0 1mm; }
+  p { margin: 0 0 2mm; }
+  .lede { font-size: 10.5pt; }
+  .box { background: #f3f1fb; border-radius: 3mm; padding: 3mm 4mm; margin: 2mm 0; }
+  .titlerow { display: flex; align-items: center; gap: 3mm; margin-bottom: 2mm; }
+  .titlerow img { width: 14mm; height: 14mm; }
+  .step { display: grid; grid-template-columns: 24mm 1fr; gap: 3.5mm; align-items: center; margin: 0 0 2.2mm; }
+  .step img { width: 100%; display: block; border-radius: 1.5mm; image-rendering: pixelated; }
+  .step b.n { color: #b8560f; }
+  .step.decide { grid-template-columns: 36mm 1fr; }
+  .bars { display: grid; grid-template-columns: auto 1fr auto; gap: 0.8mm 2mm; align-items: center; font-size: 8.5pt; }
+  .bars i { display: block; height: 2.6mm; background: #b14aed; border-radius: 1mm; }
+  .bars .win { background: #fcb045; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5mm; margin: 2mm 0; text-align: center; }
+  .stats div { background: #fff4e6; border: 0.4mm solid #fcb045; border-radius: 3mm; padding: 2mm 1.5mm; font-size: 8.5pt; }
+  .stats b { display: block; color: #b8560f; font-size: 12pt; }
+  ul { margin: 0 0 2mm; padding-left: 5mm; }
+  li { margin-bottom: 1mm; }
+  .try { display: flex; gap: 4mm; align-items: center; }
+  .try img { width: 18mm; height: 18mm; flex: none; }
+  .logos { display: flex; gap: 7mm; align-items: center; margin-top: 3mm; }
+  .logos img { height: 9mm; }
+  small { color: #555; font-size: 7.5pt; }
+  .nowrap { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="titlerow"><img src="../src/galaxy_brain/web/assets/logos/galaxy-brain.svg" alt="Galaxy Brain logo"><h1>How Galaxy Brain works</h1></div>
+<p class="lede">Galaxy Brain is a small <b>neural network</b>: a computer program made of simple
+units, loosely inspired by the neurons in a brain. Here is what happened to one spiral drawing on
+its way through. These are the network's real numbers, coloured from dark (0) to bright (high).</p>
+
+<div class="step"><img src="how-it-works/drawing.png" alt="A spiral galaxy drawing">
+<div><b class="n">1. The drawing.</b> The tablet sends your drawing to a small computer
+(a Raspberry Pi), which runs the network.</div></div>
+
+<div class="step"><img src="how-it-works/input.png" alt="The drawing as a 28 by 28 grid of pixels">
+<div><b class="n">2. Pixels.</b> The drawing is cropped and shrunk to 28 × 28 pixels: just
+784 numbers, one per square, saying how much ink is there. That is all the network ever sees.</div></div>
+
+<div class="step"><img src="how-it-works/edges.png" alt="Eight edge-spotter maps">
+<div><b class="n">3. Edge spotters.</b> 8 tiny 3 × 3 patterns slide across the picture. Each
+one lights up wherever it matches: some on the ink, some on particular edges, one on the empty
+space.</div></div>
+
+<div class="step"><img src="how-it-works/shapes.png" alt="Sixteen shape-spotter maps">
+<div><b class="n">4. Shape spotters.</b> 16 more patterns look at the edge maps, at half the size,
+and combine edges into bigger features such as arms, centres and outlines.</div></div>
+
+<div class="step decide"><div class="bars">
+  <span>Elliptical</span><i style="width:7%"></i><span>7%</span>
+
+  <span><b>Spiral</b></span><i class="win" style="width:75%"></i><span><b>75%</b></span>
+
+  <span>Edge-on</span><i style="width:5%"></i><span>5%</span>
+
+  <span>Ring</span><i style="width:5%"></i><span>5%</span>
+
+  <span>???</span><i style="width:6%"></i><span>6%</span>
+</div>
+<div><b class="n">5. Thinking and deciding.</b> 84 “thinking” neurons in four layers each add up
+their inputs, some counting for more, some against. The last layer gives a score for each answer,
+turned into percentages. Here: spiral, 75% sure. When no shape wins clearly, it says “???”.</div></div>
+
+<div class="box"><b>Nobody programmed the patterns.</b> No one told the network what a spiral arm
+looks like. Every pattern and every connection strength was <b>learned</b> from examples (see over).
+The edge and shape spotters are simply whatever turned out to be useful.</div>
+</div>
+
+<div class="page">
+<h2 style="margin-top:0">How did it learn?</h2>
+<p>We started the network with random numbers, so at first it guessed at random. Then we showed it
+thousands of drawings, each labelled with the right answer. After every guess, each of its numbers
+was nudged a tiny amount in the direction that would have made the right answer a bit more likely.
+Repeat that for every drawing, dozens of times over, and the guesses get good. This takes a few
+minutes on a laptop. It learned from:</p>
+<ul>
+  <li><b>computer-made sketches</b> of each galaxy shape, deliberately wobbly, like real finger drawing;</li>
+  <li><b>tracings of real galaxies</b> photographed by the Euclid space telescope;</li>
+  <li><b>doodles of other things</b> (houses, cars, trees, fish…) from Google's Quick, Draw!, so it
+    learns to say “???”;</li>
+  <li><b>visitors' drawings</b> from this stand, once a person has checked what each one shows.</li>
+</ul>
+<p>A quarter of the drawings are kept back and never used for learning. Testing on those shows how
+well it copes with drawings it has never seen: it gets about 9 in 10 of the galaxy shapes right.</p>
+
+<div class="stats">
+  <div><b>27,842</b>numbers learned, in a file of about 114 KB</div>
+  <div><b>Millions</b>in Zoobot, which sorts real Euclid galaxies</div>
+  <div><b>Hundreds of billions</b>in the biggest AI chatbots</div>
+</div>
+<p>All three learn the same basic way. Ours is tiny on purpose, so that every neuron fits on the screen.</p>
+
+<h2>What it can't do</h2>
+<p>It only knows what it was shown, so it can't name a lens or a merging pair of galaxies. It can be fooled: a circle with a big dot looks like an elliptical <i>and</i> a
+ring, so it may name both. And if it gets your drawing wrong, tap <b>Wrong answer?</b> on the tablet: a
+person checks it, and it may help train the next version.</p>
+
+<div class="box try">
+  <img src="site-qr.svg" alt="QR code for the Galaxy Brain website">
+  <div><b>Play Galaxy Brain at home:</b><br><b class="nowrap">icg-innovation.github.io/galaxy-brain</b><br>
+  At home, the network runs inside your own web browser, so your drawing never leaves your device.</div>
+</div>
+
+<div class="logos">
+  <img src="../src/galaxy_brain/web/assets/logos/uop.png" alt="University of Portsmouth" onerror="this.remove()">
+  <p style="margin:0;flex:1"><small>Built at the University of Portsmouth's Institute
+  of Cosmology and Gravitation. Euclid images: ESA/Euclid/Euclid Consortium/NASA. Quick, Draw!
+  doodles: Google, CC BY 4.0.</small></p>
+</div>
+</div>
+</body>
+</html>
