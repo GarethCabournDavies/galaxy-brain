@@ -26,7 +26,9 @@ page 2 is four copies of the take-away explainer card (print as many as
 needed). `drawings-sign.pdf` is an A4 sign for the stand saying visitor
 drawings are kept (see docs/pi-setup.md). `galaxy-zoo.pdf` is a two-page A5 explainer about Galaxy Zoo, Euclid
 and Portsmouth (print double-sided). `how-it-works.pdf` is a two-page A5 explainer of
-how the network works and learned, for interested visitors (print double-sided). The kiosk TV also shows the four shapes
+how the network works and learned, for interested visitors (print double-sided). `rse-poster.pdf` is an A1 landscape poster (draft: the CAST and disaster-response
+panels are placeholders) on how the ICG research software engineers apply the same
+methods in other fields. The kiosk TV also shows the four shapes
 with real Euclid photos while idle, so the shape cards are optional.
 `handout/example-shapes.png` shows examples of the training sketches for each
 galaxy shape.

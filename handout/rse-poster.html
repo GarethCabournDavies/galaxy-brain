@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Same methods, different applications (poster)</title>
+<!-- A1 landscape poster, light background to keep printing costs down. Layout draft: grey boxes are placeholders for content to come. -->
+<style>
+  @font-face { font-family: "Encode Sans Expanded"; font-weight: 800; src: url("../src/galaxy_brain/web/assets/fonts/EncodeSansExpanded-ExtraBold.ttf"); }
+  @font-face { font-family: "Open Sans"; font-weight: 400; src: url("../src/galaxy_brain/web/assets/fonts/OpenSans-Regular.ttf"); }
+  @font-face { font-family: "Open Sans"; font-weight: 700; src: url("../src/galaxy_brain/web/assets/fonts/OpenSans-Bold.ttf"); }
+  @font-face { font-family: "Kalam"; font-weight: 700; src: url("../src/galaxy_brain/web/assets/fonts/Kalam-Bold.ttf"); }
+  @page { size: 841mm 594mm; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 841mm; height: 594mm; background: #fff; color: #1a1c33;
+    font-family: "Open Sans", sans-serif; font-size: 22pt; line-height: 1.35; }
+  .poster { height: 100%; padding: 22mm 26mm 18mm; display: grid; grid-template-rows: auto auto 1fr auto; gap: 12mm; }
+  header { display: flex; align-items: center; gap: 14mm; }
+  header img { width: 70mm; height: 70mm; }
+  h1 { font-family: "Encode Sans Expanded"; font-weight: 800; font-size: 92pt; line-height: 1; margin: 0; color: #b8560f; }
+  .sub { font-size: 32pt; color: #4a4d6b; margin: 5mm 0 0; }
+  .pipeline { display: flex; align-items: center; justify-content: center; gap: 10mm; font-family: "Kalam"; font-weight: 700; font-size: 38pt; }
+  .pipeline span { background: #fcb045; color: #1a1c33; padding: 2mm 9mm; transform: rotate(-1.5deg); }
+  .pipeline b { color: #b8560f; font-size: 48pt; }
+  .panels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14mm; min-height: 0; }
+  .panel { --acc: #b8560f; background: #f3f1fb; border: 1.2mm solid color-mix(in srgb, var(--acc) 30%, #fff); border-radius: 10mm; padding: 12mm; display: flex; flex-direction: column; gap: 7mm; }
+  .panel .tag { font-family: "Kalam"; font-weight: 700; font-size: 26pt; color: #fff; background: var(--acc); align-self: flex-start; padding: 1mm 6mm; transform: rotate(-2deg); }
+  h2 { font-family: "Encode Sans Expanded"; font-weight: 800; font-size: 44pt; line-height: 1.1; margin: 0; color: var(--acc); min-height: 2.2em; }
+  .panel.fish { --acc: #1f6fb2; }
+  .panel.map { --acc: #2e7d4f; }
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 4mm; text-align: center; font-size: 18pt; color: #4a4d6b; }
+  .flow b { color: var(--acc); font-size: 34pt; }
+  .ph { background: repeating-linear-gradient(45deg, #ffffff, #ffffff 6mm, #f7f5fd 6mm, #f7f5fd 12mm); border: 0.8mm dashed #a9a3cf;
+    border-radius: 5mm; display: flex; align-items: center; justify-content: center; text-align: center; color: #6b6f92; font-size: 22pt; padding: 4mm; }
+  .flow .ph { aspect-ratio: 1; }
+  .flow figure { margin: 0; display: flex; flex-direction: column; gap: 2mm; }
+  .flow img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #05060f; border-radius: 5mm; display: block; }
+  .hero { flex: none; height: 128mm; border-radius: 6mm; overflow: hidden; background: #05060f; }
+  .hero img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .text { margin: 0; font-size: 28pt; line-height: 1.3; }
+  .hero.grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3mm; background: none; border-radius: 6mm; }
+  .grid figure { margin: 0; position: relative; min-height: 0; }
+  .grid img { width: 100%; height: 100%; object-fit: cover; border-radius: 4mm; }
+  .grid figcaption { position: absolute; left: 3mm; bottom: 3mm; font-family: "Kalam"; font-weight: 700; font-size: 24pt;
+    background: var(--acc); color: #fff; padding: 0 4mm; }
+  .answer { aspect-ratio: 1; background: #05060f; color: #fcb045; border-radius: 5mm; display: flex; align-items: center;
+    justify-content: center; font-family: "Kalam"; font-weight: 700; font-size: 22pt; line-height: 1.2; }
+  .inset { display: flex; gap: 5mm; align-items: center; background: #fff4e6; border: 0.8mm solid #fcb045; border-radius: 6mm; padding: 4mm 6mm; }
+  .inset img { width: 26mm; height: 26mm; flex: none; }
+  .inset p { margin: 0; font-size: 24pt; }
+  .credit { font-size: 13pt; color: #6b6f92; margin: -4mm 0 0; }
+  .hero.ph { background: repeating-linear-gradient(45deg, #ffffff, #ffffff 6mm, #f7f5fd 6mm, #f7f5fd 12mm); font-size: 22pt; }
+  .text.ph { flex: 1; }
+  .flow figure { font-size: 22pt; }
+  .label { font-weight: 700; color: #1a1c33; }
+  footer { display: flex; align-items: center; gap: 16mm; }
+  footer .ph { height: 30mm; flex: none; width: 70mm; }
+  footer p { margin: 0; font-size: 24pt; color: #4a4d6b; flex: 1; }
+  footer .uop { height: 30mm; }
+  footer .qr { width: 40mm; height: 40mm; }
+</style>
+</head>
+<body>
+<div class="poster">
+  <header>
+    <div>
+      <h1>Same methods, different applications</h1>
+      <p class="sub">How Portsmouth's research software engineers bring the analysis methods they use in cosmology and gravitation to new fields</p>
+    </div>
+  </header>
+
+  <div class="pipeline"><span>data in</span><b>→</b><span>machine learning</span><b>→</b><span>measurement out</span></div>
+
+  <div class="panels">
+    <section class="panel">
+      <span class="tag">Galaxy Zoo · in our cosmology research</span>
+      <h2>Describing millions of galaxies</h2>
+      <div class="hero grid">
+        <figure><img src="../src/galaxy_brain/web/assets/galaxies/spiral/-157767372518324600.jpg" alt="Spiral galaxy seen by Euclid"><figcaption>disk · spiral arms</figcaption></figure>
+        <figure><img src="../src/galaxy_brain/web/assets/galaxies/elliptical/-545266758354397400.jpg" alt="Elliptical galaxy seen by Euclid"><figcaption>smooth · round</figcaption></figure>
+        <figure><img src="../src/galaxy_brain/web/assets/galaxies/edge_on/-431507994515316144.jpg" alt="Edge-on galaxy seen by Euclid"><figcaption>disk · seen edge-on</figcaption></figure>
+        <figure><img src="../src/galaxy_brain/web/assets/galaxies/ring/-497131197429829982.jpg" alt="Ring galaxy seen by Euclid"><figcaption>disk · ring</figcaption></figure>
+      </div>
+      <p class="credit">Galaxies seen by Euclid: ESA/Euclid/Euclid Consortium/NASA</p>
+      <div class="flow">
+        <figure><img src="../src/galaxy_brain/web/assets/galaxies/spiral/-157767372518324600.jpg" alt="">telescope image</figure><b>→</b>
+        <figure><img src="rse-poster/step-layers.png" alt="">neural network</figure><b>→</b>
+        <figure><div class="answer">disk? bar?<br>how many arms?<br>merging?</div>its features</figure>
+      </div>
+      <p class="text">Galaxy Zoo volunteers describe galaxies: smooth or disk, bar, spiral arms. Their answers
+      train <b>Zoobot</b>, which describes millions of galaxies seen by Euclid.</p>
+      <div class="inset"><img src="../src/galaxy_brain/web/assets/logos/galaxy-brain.svg" alt="Galaxy Brain logo">
+      <p><b>Try a tiny version on this stand:</b> draw a galaxy on the tablet.</p></div>
+    </section>
+    <section class="panel fish">
+      <span class="tag">CAST · beyond cosmology</span>
+      <h2>Identifying and measuring fish</h2>
+      <div class="hero ph">Big image: a competition catch photo with the species and length marked</div>
+      <div class="flow"><div><div class="ph">catch photo</div></div><b>→</b><div><div class="ph">species + length</div></div><b>→</b><div><div class="ph">fish health and populations</div></div></div>
+      <div class="text ph">~2 sentences: anglers' photos → species + length → fish health. Method reused, one number</div>
+    </section>
+    <section class="panel map">
+      <span class="tag">Disaster response · beyond cosmology</span>
+      <h2>Mapping damage after natural disasters</h2>
+      <div class="hero ph">Big image: an image from above with damaged areas marked</div>
+      <div class="flow"><div><div class="ph">image from above</div></div><b>→</b><div><div class="ph">damage found</div></div><b>→</b><div><div class="ph">map for responders</div></div></div>
+      <div class="text ph">~2 sentences: images used, what is classified, partner, method reused</div>
+    </section>
+  </div>
+
+  <footer>
+    <img class="uop" src="../src/galaxy_brain/web/assets/logos/uop.png" alt="University of Portsmouth, Institute of Cosmology and Gravitation">
+    <div class="ph">partner logos</div>
+    <p><span class="label">ICG Research Software Engineering:</span> we build software for researchers inside and outside the University. Contact line here.</p>
+    <img class="qr" src="site-qr.svg" alt="QR code">
+  </footer>
+</div>
+</body>
+</html>
