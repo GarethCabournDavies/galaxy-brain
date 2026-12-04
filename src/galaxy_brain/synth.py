@@ -113,6 +113,21 @@ def barred_spiral(rng, style=None):
 
 
 def edge_on(rng):
+    if rng.random() < 0.4:
+        # The quick way many visitors draw it: a straight line for the disk
+        # with a circle for the bulge, the line either crossing the circle or
+        # stopping at its edge.
+        r = rng.uniform(0.06, 0.18)
+        half = rng.uniform(max(0.32, 2.4 * r), 0.5)  # the disk is much longer than the bulge is wide
+        strokes = [_ellipse(rng, r * rng.uniform(0.9, 1.3), r)]
+        if rng.random() < 0.3:
+            strokes += _blob(rng, r * 0.5)
+        if rng.random() < 0.5:
+            strokes.append(np.stack([np.linspace(-half, half, 24), np.zeros(24)], 1))
+        else:
+            for s in (-1, 1):
+                strokes.append(np.stack([np.linspace(s * r, s * half, 12), np.zeros(12)], 1))
+        return strokes
     q = rng.uniform(0.05, 0.16)
     strokes = [_ellipse(rng, 0.48, 0.48 * q)]
     if rng.random() < 0.75:  # central bulge
