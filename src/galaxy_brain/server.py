@@ -139,6 +139,12 @@ class Hub:
         await self.send_to(tablet, {"type": "state", "busy": False})
         await self.play_next()
 
+    async def clear_screen(self):
+        """Staff: wipe the display and its history, then play the next drawing."""
+        log.debug("clearing the display; %d drawings still waiting", len(self.queue))
+        await self.send("display", {"type": "clear"})
+        await self.finish()
+
     async def tell_positions(self):
         for i, (tablet, _) in enumerate(self.queue):
             await self.send_to(tablet, {"type": "queue", "ahead": i + 1})
@@ -356,6 +362,8 @@ def create_app(model_dir, collect_dir=None, visitor_log=None, label_dir=None, la
                         log.info("visitor correction %r not saved (drawings are not being kept)", label)
                 elif msg.get("type") == "demo" and role == "draw":
                     await hub.send("display", {"type": "demo"})  # staff menu: play a demo now
+                elif msg.get("type") == "clear" and role == "draw":
+                    await hub.clear_screen()  # staff menu: remove rude drawings from the display
                 elif msg.get("type") == "done" and role == "display":
                     await hub.finish()
         except WebSocketDisconnect:

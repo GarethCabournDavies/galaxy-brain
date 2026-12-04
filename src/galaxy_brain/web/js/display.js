@@ -617,6 +617,7 @@ const startRun = (result, instant = false) => {
 const link = LOCAL ? { send: () => false } : connect("display", (msg) => {
   if (msg.type === "result") startRun(msg);
   else if (msg.type === "focus") focusStage(msg.stage);
+  else if (msg.type === "clear") { history.length = 0; run = null; lastActivity = performance.now(); }  // staff menu: wipe the drawing on screen and the history
   else if (msg.type === "demo" && (!run || run.held || run.demo)) { run = null; demo(); }  // staff menu; never interrupts a visitor's drawing
 });
 // Pick a stage to explain (0-4), or null for the answer. Only once a real

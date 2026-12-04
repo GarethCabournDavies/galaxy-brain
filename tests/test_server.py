@@ -76,6 +76,24 @@ def test_two_tablets_queue_in_order(client):
         assert b.receive_json() == {"type": "state", "busy": False}
 
 
+def test_staff_clear_wipes_display_and_plays_next(client):
+    # Entering the client runs every websocket on one event loop, as the real server does.
+    with client, client.websocket_connect("/ws?role=display") as display, \
+            client.websocket_connect("/ws?role=draw") as one, client.websocket_connect("/ws?role=draw") as two:
+        one.receive_json()
+        two.receive_json()
+        one.send_json({"type": "submit", "image": data_url()})
+        assert display.receive_json()["type"] == "result"
+        assert one.receive_json()["busy"]
+        two.send_json({"type": "submit", "image": data_url()})
+        assert two.receive_json() == {"type": "queue", "ahead": 1}
+        two.send_json({"type": "clear"})
+        assert display.receive_json() == {"type": "clear"}
+        assert one.receive_json() == {"type": "state", "busy": False}
+        assert display.receive_json()["type"] == "result"
+        assert two.receive_json()["busy"]
+
+
 def test_wrong_answer_is_a_suggestion_until_sorted(tmp_path):
     torch.manual_seed(0)
     export(GalaxyBrain(), tmp_path / "model")

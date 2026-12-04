@@ -223,6 +223,10 @@ logo or the "Draw a galaxy!" heading at the top for 3 seconds. It has:
   asks before leaving the page. The setting is remembered, so a reloaded page
   stays in kiosk mode.
 - **End session:** leaves full screen and turns all of that off.
+- **Clear screen and history:** for rude drawings. Straight away removes the
+  drawing on the TV, the "Previously classified" drawings and the drawing on
+  this tablet. Drawings waiting in the queue still play, and other tablets
+  keep theirs. Saved drawings (`--log-visitors`) are not deleted.
 - **Reload page:** reloads without the "leave this page?" question.
 
 The tablet's **Show me an example** button plays an example drawing on the

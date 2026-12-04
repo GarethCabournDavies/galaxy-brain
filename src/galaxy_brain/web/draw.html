@@ -53,6 +53,7 @@
     <p id="staff-state"></p>
     <button id="kiosk-start">Start kiosk</button>
     <button class="secondary" id="kiosk-end">End session</button>
+    <button class="secondary" id="staff-clear">Clear screen and history</button>
     <button class="secondary" id="staff-reload">Reload page</button>
     <button class="secondary" id="staff-close">Close</button>
     <small>Open this menu by holding the logo or heading for 3 seconds.</small>
@@ -184,6 +185,11 @@ const closeStaff = () => $("staff").classList.remove("show");
 $("kiosk-start").onclick = () => { setKiosk(true); closeStaff(); };
 $("kiosk-end").onclick = () => { setKiosk(false); closeStaff(); };
 $("staff-reload").onclick = () => { staffLeaving = true; location.reload(); };  // kiosk stays on after reload
+// Removes the drawing on the big screen, the "previously classified" drawings and this tablet's drawing.
+$("staff-clear").onclick = () => {
+  if (link.send({ type: "clear" })) { reset(); closeStaff(); }
+  else $("staff-state").textContent = "Not connected: nothing was cleared. Try again.";
+};
 $("staff-close").onclick = closeStaff;
 // Plays an example drawing on the big screen now; ignored while a visitor's drawing is playing.
 $("demo").onclick = () => link.send({ type: "demo" });
