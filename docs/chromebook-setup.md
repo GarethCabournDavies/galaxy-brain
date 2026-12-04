@@ -108,8 +108,8 @@ of visitors' reach, and let them draw on a tablet over Wi-Fi:
 4. On the tablet, on the same Wi-Fi, open `http://<chromebook-ip>:8000/`.
    Lock it as described in "Tablet sessions" in [pi-setup.md](pi-setup.md).
 
-Then lock the drawing page: press and hold the Galaxy Brain logo or the
-"Draw a galaxy!" heading for 3 seconds and choose **Start kiosk**. The page
+Then lock the drawing page: tap the Galaxy Brain logo or the
+"Draw a galaxy!" heading and choose **Start kiosk**. The page
 stays full screen and asks before leaving. **End session** in the same menu
 turns this off. See "Tablet sessions" in [pi-setup.md](pi-setup.md) for the
 details.

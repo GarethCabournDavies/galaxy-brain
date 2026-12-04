@@ -215,8 +215,8 @@ The tablets need no setup beyond a browser: the network runs on the Pi.
 
 ## Tablet sessions: start, lock, end
 
-The drawing page has a hidden **staff menu**: press and hold the Galaxy Brain
-logo or the "Draw a galaxy!" heading at the top for 3 seconds. It has:
+The drawing page has a **staff menu**: tap the Galaxy Brain logo or the
+"Draw a galaxy!" heading at the top. It has:
 
 - **Start kiosk:** full screen, and stays full screen (if someone swipes out,
   the next tap brings it back). The back gesture is blocked, and the browser
@@ -249,7 +249,7 @@ up once per tablet:
 **Starting a session (each tablet):**
 
 1. Connect to the `GalaxyBrain` Wi-Fi and open the drawing page.
-2. Hold the logo or heading for 3 seconds → **Start kiosk**.
+2. Tap the logo or heading → **Start kiosk**.
 3. Pin it:
    - *iPad:* triple-click the top (or Home) button → Start.
    - *Android:* open Recent apps, tap the browser's icon at the top of its
@@ -262,7 +262,7 @@ up once per tablet:
    - *iPad:* triple-click the top (or Home) button, enter the passcode → End.
    - *Android:* hold Back and Recent apps (or swipe up and hold, with gesture
      navigation), then enter the PIN.
-2. Hold the logo or heading for 3 seconds → **End session**. The tablet is now a normal
+2. Tap the logo or heading → **End session**. The tablet is now a normal
    browser page again.
 
 On the Pi's own touchscreen none of this is needed: it already runs full

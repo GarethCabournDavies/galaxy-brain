@@ -56,7 +56,7 @@
     <button class="secondary" id="staff-clear">Clear screen and history</button>
     <button class="secondary" id="staff-reload">Reload page</button>
     <button class="secondary" id="staff-close">Close</button>
-    <small>Open this menu by holding the logo or heading for 3 seconds.</small>
+    <small>Open this menu by tapping the logo or heading.</small>
   </div>
 </div>
 <script type="module">
@@ -144,7 +144,7 @@ function submit() {
   if (link.send({ type: "submit", image: pad.dataURL() })) lock("🧠 Thinking…", "Watch the big screen!");
 }
 // --- Kiosk mode -------------------------------------------------------------
-// Staff turn it on and off from a hidden menu (hold the title for 3 s). While
+// Staff turn it on and off from a hidden menu (tap the title). While
 // it is on, the page stays full screen (it goes back to full screen on the
 // next tap if someone leaves it), the back gesture is blocked, and the browser
 // asks before leaving the page. Pinning the tablet to the browser (Guided
@@ -176,11 +176,9 @@ window.addEventListener("popstate", () => { if (kiosk) history.pushState({ kiosk
 window.addEventListener("beforeunload", (e) => { if (kiosk && !staffLeaving) { e.preventDefault(); e.returnValue = ""; } });
 if (kiosk) history.pushState({ kiosk: true }, "");
 
-// Hidden staff menu: hold the title for 3 seconds.
-let holdTimer;
-const title = document.querySelector(".title");
-title.addEventListener("pointerdown", () => { holdTimer = setTimeout(() => { showStaffState(); $("staff").classList.add("show"); }, 3000); });
-for (const ev of ["pointerup", "pointerleave", "pointercancel"]) title.addEventListener(ev, () => clearTimeout(holdTimer));
+// Staff menu: tap the title. (A press-and-hold is a right-click on a
+// Chromebook, so a tap is used instead.)
+document.querySelector(".title").addEventListener("click", () => { showStaffState(); $("staff").classList.add("show"); });
 const closeStaff = () => $("staff").classList.remove("show");
 $("kiosk-start").onclick = () => { setKiosk(true); closeStaff(); };
 $("kiosk-end").onclick = () => { setKiosk(false); closeStaff(); };
