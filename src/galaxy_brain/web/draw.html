@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="static/assets/logos/galaxy-brain-180.png">
 </head>
 <body>
-<div class="app">
+<div class="app draw">
   <div>
     <h1 class="title"><img class="brand" src="static/assets/logos/galaxy-brain.svg" alt="" draggable="false"><span class="words">Draw a <span>galaxy</span>!</span></h1>
     <p class="hint">Pick a galaxy shape from the examples, draw it here, then press Send.</p>
@@ -25,6 +25,7 @@
     <canvas id="pad"></canvas>
     <div class="overlay" id="busy"><span id="busy-title">🧠 Thinking…</span><small id="busy-note">Watch the big screen!</small></div>
   </div>
+  <div class="side">
   <div class="stages" id="stages" hidden>
     <span>How did it decide? Tap a step to see it on the big screen:</span>
     <div></div>
@@ -45,6 +46,7 @@
       <img src="static/assets/logos/zooniverse.png" alt="Zooniverse" onerror="this.remove()">
       <img src="static/assets/logos/uop.png" alt="University of Portsmouth" onerror="this.remove()">
     </div>
+  </div>
   </div>
 </div>
 <div class="overlay staff" id="staff" role="dialog" aria-label="Staff menu">

@@ -44,3 +44,22 @@ select { font: inherit; font-size: clamp(18px, 3vw, 28px); padding: 0.4em; borde
 .stages div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .stages button { font-size: 18px; padding: 0.5em 1.1em; }
 .stages button[aria-pressed="true"] { background: var(--accent); color: #05060f; border-color: var(--accent); }
+
+/* Drawing tablet: a square drawing box. In landscape the buttons sit in a
+   column beside it; in portrait they sit underneath. */
+.app.draw { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "head head" "pad side"; }
+.app.draw > :first-child { grid-area: head; }
+.app.draw .pad { grid-area: pad; height: 100%; width: auto; aspect-ratio: 1; max-width: 70vw; }
+.app.draw .side { grid-area: side; display: flex; flex-direction: column; justify-content: center;
+  gap: 16px; min-height: 0; overflow: auto; }
+.app.draw .bar { flex-direction: column; align-items: stretch; }
+.app.draw .bar button { padding: 0.5em 1.2em; }
+.app.draw .logos { margin: 8px auto 0; }
+@media (orientation: portrait) {
+  .app.draw { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "head" "pad" "side"; }
+  .app.draw .pad { width: min(100%, 62vh); height: auto; max-width: none; justify-self: center; }
+  .app.draw .side { justify-content: flex-start; }
+  .app.draw .bar { flex-direction: row; justify-content: center; }
+}

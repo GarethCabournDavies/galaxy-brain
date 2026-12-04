@@ -533,8 +533,12 @@ function drawIdle(now) {
 // --- previously classified (kiosk only) -------------------------------------
 const HISTORY_COL = 260, HISTORY_ROW = 230, HISTORY_N = 5;
 const history = [];  // newest first: { thumb, label, sure }
+// Only galaxy answers are listed: "???" and cat answers (often scribbles or
+// rude drawings) never appear in the history.
 function remember(r) {
   const name = r.prediction, info = meta.info[name];
+  if (name === meta.other || name === "cat") return;
+  r.remembered = true;
   if (r.certainty === "either") {
     history.unshift({ thumb: mapImage(r.input), label: `${shortName(name)}/${shortName(otherShape(r)).toLowerCase()}?` });
   } else {
@@ -546,7 +550,7 @@ function remember(r) {
 }
 function drawHistory() {
   // The answer still on screen is not "previous" yet, so skip it while held.
-  const items = history.slice(run && run.held ? 1 : 0).slice(0, HISTORY_N);
+  const items = history.slice(run && run.held && run.remembered ? 1 : 0).slice(0, HISTORY_N);
   const tile = (it, x, y, s, lx, ly, align) => {
     ctx.imageSmoothingEnabled = false; ctx.drawImage(it.thumb, x, y, s, s); ctx.imageSmoothingEnabled = true;
     frame(x, y, s, s, false);
