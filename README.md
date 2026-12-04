@@ -136,7 +136,9 @@ Linux environment: **[docs/chromebook-setup.md](docs/chromebook-setup.md)**.
 | Flag | Purpose |
 |---|---|
 | `--collect` | enable the `/collect` page for gathering training drawings |
-| `--log-visitors DIR` | save visitor drawings (only with visible consent signage) |
+| `--log-visitors DIR` | where visitor drawings are saved (default `data/visitor_log/`; put up the consent sign) |
+| `--no-log-visitors` | don't save visitor drawings |
+| `--label DIR` | drawings to sort on the `/label` page (default `data/visitor_log/`) |
 | `--model DIR` | use a different exported model |
 | `--port N` / `PORT=N` | listening port (default 8000) |
 | `-v` | debug logging |

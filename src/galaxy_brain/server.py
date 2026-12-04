@@ -6,7 +6,7 @@ Pages:
   /play      one-window version: draw and watch on the same screen, with
              the network running in the browser (also the static web build)
   /collect   labelled drawing collection for training (only with --collect)
-  /label     sort saved visitor drawings into classes (only with --label)
+  /label     sort saved visitor drawings into classes
 
 The pages talk over one WebSocket hub (/ws). A drawing submitted from the
 touchscreen is classified and queued; the display plays queued drawings one
@@ -383,10 +383,13 @@ def main(argv=None):
     p.add_argument("--model", type=Path, default=ROOT / "model")
     p.add_argument("--collect", action="store_true", help="enable the /collect training-data page")
     p.add_argument("--data", type=Path, default=ROOT / "data" / "drawings")
-    p.add_argument("--log-visitors", type=Path, default=None,
-                   help="save visitor drawings here (only with visitor consent)")
-    p.add_argument("--label", type=Path, default=None, metavar="DIR",
-                   help="enable the /label page, to sort the saved visitor drawings in DIR into classes")
+    visitor_log = ROOT / "data" / "visitor_log"
+    p.add_argument("--log-visitors", type=Path, default=visitor_log, metavar="DIR",
+                   help="save visitor drawings here (default %(default)s; put up the consent sign)")
+    p.add_argument("--no-log-visitors", dest="log_visitors", action="store_const", const=None,
+                   help="do not save visitor drawings")
+    p.add_argument("--label", type=Path, default=visitor_log, metavar="DIR",
+                   help="sort the saved visitor drawings in DIR on the /label page (default %(default)s)")
     p.add_argument("--labelled", type=Path, default=ROOT / "data" / "visitor_drawings",
                    help="where /label puts sorted drawings, one subfolder per class")
     p.add_argument("-v", "--verbose", action="store_true")

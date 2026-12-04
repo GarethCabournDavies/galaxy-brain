@@ -306,23 +306,16 @@ sudo systemctl stop galaxy-brain
 Drawings are saved under `data/drawings/<class>/` and are not committed to
 git. Copy them to the training laptop with `scp -r`.
 
-## Keeping visitor drawings to improve the network (optional)
+## Visitor drawings: saving and sorting them
 
-The network learns best from real visitors' drawings. To keep them:
+The network learns best from real visitors' drawings, so every drawing sent
+from a tablet is saved as `data/visitor_log/<time>_<what the network said>.png`
+(a few kilobytes each). Copy them off and clear the folder every so often.
 
 1. **Put up the sign.** Print `handout/drawings-sign.pdf` and display it on the
-   stand whenever drawings are being kept. Check with your institution's data
-   protection guidance first; the sign says only the drawing is kept.
-2. **Turn on saving for the event:**
-
-   ```bash
-   sudo sed -i 's|galaxy-brain --|galaxy-brain --log-visitors /home/pi/galaxy-brain/data/visitor_log --|' /etc/systemd/system/galaxy-brain.service
-   sudo systemctl daemon-reload && sudo systemctl restart galaxy-brain
-   ```
-
-   Each drawing sent from a tablet is saved as
-   `data/visitor_log/<time>_<what the network said>.png`.
-3. **If someone asks for their drawing to be deleted,** it is the newest file
+   stand. Check with your institution's data protection guidance first; the
+   sign says only the drawing is kept.
+2. **If someone asks for their drawing to be deleted,** it is the newest file
    (or one of the newest, if several tablets are in use):
 
    ```bash
@@ -330,24 +323,33 @@ The network learns best from real visitors' drawings. To keep them:
    rm ~/galaxy-brain/data/visitor_log/<file name>
    ```
 
-4. **Turn saving off after the event:**
+3. **To stop saving drawings** (for example at an event without the sign):
 
    ```bash
-   sudo sed -i 's|--log-visitors [^ ]* ||' /etc/systemd/system/galaxy-brain.service
+   sudo sed -i 's|galaxy-brain --port|galaxy-brain --no-log-visitors --port|' /etc/systemd/system/galaxy-brain.service
    sudo systemctl daemon-reload && sudo systemctl restart galaxy-brain
    ```
 
-5. **Copy the drawings to the training laptop,** then delete them from the Pi:
+   Turn it back on with
+   `sudo sed -i 's|--no-log-visitors ||' /etc/systemd/system/galaxy-brain.service`
+   and the same reload and restart.
+4. **Copy the drawings to the training laptop,** then delete them from the Pi:
 
    ```bash
    scp -r pi@<hostname>.local:galaxy-brain/data/visitor_log ./data/
    ```
 
-6. **Sort them on the laptop.** Start the server with the labelling page and
-   open `http://localhost:8000/label`:
+   Once they are copied, clear them from the Pi:
 
    ```bash
-   .venv/bin/galaxy-brain --port 8000 --label data/visitor_log
+   ssh pi@<hostname>.local 'rm -r galaxy-brain/data/visitor_log'
+   ```
+
+5. **Sort them on the laptop.** Start the server and open
+   `http://localhost:8000/label`:
+
+   ```bash
+   .venv/bin/galaxy-brain --port 8000
    ```
 
    For each drawing, pick what the visitor was trying to draw (keys 1–7 work
@@ -357,7 +359,7 @@ The network learns best from real visitors' drawings. To keep them:
    **Wrong answer?** on the tablet, what they said they drew (outlined).
    Visitors' answers are only suggestions: nothing is used for training until
    someone sorts it here.
-7. **Retrain** (see the README). `galaxy-brain-train` reads
+6. **Retrain** (see the README). `galaxy-brain-train` reads
    `data/visitor_drawings/` automatically, holding a quarter of them back to
    measure accuracy. Visitor drawings are never committed to git.
 
