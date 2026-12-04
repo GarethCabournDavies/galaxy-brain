@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galaxy Brain: what does it look for?</title>
+<meta name="description" content="Pictures drawn by the Galaxy Brain neural network itself, showing what it looks for in each kind of galaxy.">
+<link rel="icon" href="static/assets/logos/galaxy-brain.svg" type="image/svg+xml">
+<link rel="stylesheet" href="static/style.css">
+<!-- Website-only page. The "dream" pictures are made by scripts/make_dreams.py. -->
+<style>
+  html, body { overflow: auto; touch-action: auto; user-select: text; -webkit-user-select: text; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 24px; }
+  header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header img { height: 64px; width: auto; }
+  header h1 { margin: 0; font-size: clamp(24px, 3.6vw, 40px); color: var(--accent); }
+  header a { margin-left: auto; color: var(--accent); }
+  p { line-height: 1.55; margin: 0; color: #d9d6f5; }
+  .lede { font-size: 18px; max-width: 70ch; }
+  h2 { margin: 0; color: var(--accent); font-size: 24px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+  @media (max-width: 480px) { .cards { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 2px solid #262b55; border-radius: 16px; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px; }
+  .card h3 { margin: 0; font-size: 20px; color: var(--accent); }
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  figure img, figure svg { width: 100%; aspect-ratio: 1; display: block; border-radius: 10px; background: #05060f; object-fit: cover; }
+  figure img.dream { image-rendering: pixelated; }
+  figcaption { font-size: 13px; color: var(--muted); text-align: center; line-height: 1.3; }
+  svg * { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  svg .dot { fill: #fff; }
+  .note { font-family: var(--note-font); font-weight: 700; color: var(--accent); font-size: 22px; line-height: 1.25; }
+  .box { background: var(--panel); border-left: 4px solid var(--accent2); border-radius: 12px; padding: 16px 18px;
+    display: flex; flex-direction: column; gap: 10px; }
+  .box ol { margin: 0; padding-left: 22px; color: #d9d6f5; line-height: 1.55; }
+  .keyrow { grid-template-columns: repeat(4, 1fr) !important; }
+  .keyrow p { font-size: 15px; }
+  @media (max-width: 640px) { .keyrow { grid-template-columns: 1fr 1fr !important; } }
+  .compare { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  @media (max-width: 640px) { .compare { grid-template-columns: repeat(3, 1fr); } }
+  .result { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: center; }
+  .result img { width: 72px; height: 72px; border-radius: 8px; image-rendering: pixelated; }
+  .bars { display: grid; grid-template-columns: auto 1fr 3.2em; gap: 2px 8px; align-items: center; font-size: 13px; color: var(--muted); }
+  .bars i { display: block; height: 8px; border-radius: 4px; background: #3a3f73; }
+  .bars .top { color: var(--ink); font-weight: 700; }
+  .bars .top + i { background: var(--accent); }
+  .bars span:nth-child(3n) { text-align: right; }
+  footer { color: var(--muted); font-size: 13px; line-height: 1.5; }
+  footer a, p a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="static/assets/logos/galaxy-brain.svg" alt="Galaxy Brain logo">
+    <h1>What does Galaxy Brain look for?</h1>
+    <a href="./">← Back to drawing</a>
+  </header>
+
+  <p class="lede">We asked the network to draw for us. Starting from a blank picture, the computer kept
+    changing it, bit by bit, to make the network more and more convinced it was looking at, say, a spiral.
+    The results aren't galaxies, but they show what the network has learned to look for. Next to each one is
+    how we ask you to draw it, and a real galaxy photographed by the Euclid space telescope.</p>
+
+  <div class="box key" aria-label="What each picture shows">
+    <h2>What each picture shows</h2>
+    <div class="compare keyrow">
+      <p><b>1. How to draw it:</b> the shape we ask you to draw on the tablet.</p>
+      <p><b>2. A real one:</b> a real galaxy photographed by Euclid (or, for the cat, one of our cats).</p>
+      <p><b>3. Network's picture:</b> the picture that makes the network give this answer most strongly.</p>
+      <p><b>4. Network's surest picture:</b> the picture that makes it most certain it is this answer and nothing else.</p>
+    </div>
+    <p>Bright means lots of ink, dark means none, the same colours as the network's screen.</p>
+    <p class="note">Compare pictures 3 and 4 with how you draw it. What is the network looking for?</p>
+  </div>
+
+  <section class="cards" aria-label="Galaxy shapes">
+    <div class="card">
+      <h3>Elliptical</h3>
+      <div class="row">
+        <figure><svg viewBox="0 0 100 100" aria-label="How to draw an elliptical"><ellipse cx="50" cy="50" rx="40" ry="28"/><ellipse cx="50" cy="50" rx="22" ry="15"/></svg><figcaption>1 · how to draw it</figcaption></figure>
+        <figure><img src="static/assets/galaxies/elliptical/-545266758354397400.jpg" alt="An elliptical galaxy seen by Euclid"><figcaption>2 · a real one</figcaption></figure>
+        <figure><img class="dream" src="static/assets/dreams/elliptical-0.png" alt="The network's elliptical picture"><figcaption>3 · network's picture</figcaption></figure>
+        <figure><img class="dream" src="static/assets/dreams/elliptical-sure.png" alt="The network's surest elliptical picture"><figcaption>4 · network's surest</figcaption></figure>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Spiral</h3>
+      <div class="row">
+        <figure><svg viewBox="0 0 100 100" aria-label="How to draw a spiral"><circle class="dot" cx="50" cy="50" r="6"/><path d="M50 50 C 60 30, 85 35, 85 55 C 85 75, 65 88, 45 85"/><path d="M50 50 C 40 70, 15 65, 15 45 C 15 25, 35 12, 55 15"/></svg><figcaption>1 · how to draw it</figcaption></figure>
+        <figure><img src="static/assets/galaxies/spiral/-157767372518324600.jpg" alt="A spiral galaxy seen by Euclid"><figcaption>2 · a real one</figcaption></figure>
+        <figure><img class="dream" src="static/assets/dreams/spiral-0.png" alt="The network's spiral picture"><figcaption>3 · network's picture</figcaption></figure>
+        <figure><img class="dream" src="static/assets/dreams/spiral-sure.png" alt="The network's surest spiral picture"><figcaption>4 · network's surest</figcaption></figure>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Edge-on</h3>
+      <div class="row">
+        <figure><svg viewBox="0 0 100 100" aria-label="How to draw an edge-on galaxy"><ellipse cx="50" cy="50" rx="44" ry="6"/><ellipse cx="50" cy="50" rx="13" ry="11"/></svg><figcaption>1 · how to draw it</figcaption></figure>
+        <figure><img src="static/assets/galaxies/edge_on/-431507994515316144.jpg" alt="An edge-on galaxy seen by Euclid"><figcaption>2 · a real one</figcaption></figure>
+        <figure><img class="dream" src="static/assets/dreams/edge_on-0.png" alt="The network's edge-on picture"><figcaption>3 · network's picture</figcaption></figure>
+        <figure><img class="dream" src="static/assets/dreams/edge_on-sure.png" alt="The network's surest edge-on picture"><figcaption>4 · network's surest</figcaption></figure>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Ring</h3>
+      <div class="row">
+        <figure><svg viewBox="0 0 100 100" aria-label="How to draw a ring galaxy"><circle cx="50" cy="50" r="38"/><circle class="dot" cx="50" cy="50" r="7"/></svg><figcaption>1 · how to draw it</figcaption></figure>
+        <figure><img src="static/assets/galaxies/ring/-497131197429829982.jpg" alt="A ring galaxy seen by Euclid"><figcaption>2 · a real one</figcaption></figure>
+        <figure><img class="dream" src="static/assets/dreams/ring-0.png" alt="The network's ring picture"><figcaption>3 · network's picture</figcaption></figure>
+        <figure><img class="dream" src="static/assets/dreams/ring-sure.png" alt="The network's surest ring picture"><figcaption>4 · network's surest</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="box" aria-label="The secret answers">
+    <h2>The secret answers</h2>
+    <p>Galaxy Brain can give two answers that aren't galaxies. “???” means “that isn't one of my galaxy
+      shapes”: it learned it from people's doodles of houses, cars, trees, fish, stars and flowers. And
+      there's a hidden one: <b>cat</b>. It learned cats from thousands of real people's cat doodles in Google's
+      <a href="https://quickdraw.withgoogle.com/data">Quick, Draw!</a>, and if you draw one, it may show you a
+      photo of one of our own cats.</p>
+    <div class="cards">
+      <div class="card">
+        <h3>Cat</h3>
+        <div class="row">
+          <figure><svg viewBox="0 0 100 100" aria-label="A cat doodle"><circle cx="50" cy="58" r="28"/><path d="M28 40 L30 14 L45 32"/><path d="M72 40 L70 14 L55 32"/><circle class="dot" cx="40" cy="55" r="3"/><circle class="dot" cx="60" cy="55" r="3"/><path d="M14 62 L36 64 M14 72 L36 68 M86 62 L64 64 M86 72 L64 68"/></svg><figcaption>1 · a cat doodle</figcaption></figure>
+          <figure><img src="static/assets/galaxies/cat/cosmo-face.jpg" alt="Cosmo the cat"><figcaption>2 · a real one (Cosmo)</figcaption></figure>
+          <figure><img class="dream" src="static/assets/dreams/cat-0.png" alt="The network's cat picture"><figcaption>3 · network's picture</figcaption></figure>
+          <figure><img class="dream" src="static/assets/dreams/cat-sure.png" alt="The network's surest cat picture"><figcaption>4 · network's surest</figcaption></figure>
+        </div>
+      </div>
+      <div class="card">
+        <h3>???</h3>
+        <div class="row">
+          <figure><svg viewBox="0 0 100 100" aria-label="A house doodle"><path d="M22 50 L50 22 L78 50"/><path d="M28 46 L28 82 L72 82 L72 46"/><path d="M44 82 L44 62 L56 62 L56 82"/></svg><figcaption>1 · a house doodle</figcaption></figure>
+          <figure><svg viewBox="0 0 100 100" aria-label="A tree doodle"><path d="M45 88 L45 60 M55 88 L55 60"/><path d="M45 60 C 15 62, 15 30, 35 28 C 35 10, 65 10, 65 28 C 85 30, 85 62, 55 60"/></svg><figcaption>2 · a tree doodle</figcaption></figure>
+          <figure><img class="dream" src="static/assets/dreams/other-0.png" alt="The network's ??? picture"><figcaption>3 · network's picture</figcaption></figure>
+          <figure><img class="dream" src="static/assets/dreams/other-sure.png" alt="The network's surest ??? picture"><figcaption>4 · network's surest</figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="box" aria-label="How the pictures are made">
+    <h2>How are these made?</h2>
+    <p>This is called <b>activation maximisation</b>. For each answer:</p>
+    <ol>
+      <li>Start with a faint, random 28 × 28 picture, the same size as the drawings the network sees.</li>
+      <li>Ask the network how strongly the picture looks like, say, a spiral, and work out which way to
+        change each pixel to make that stronger.</li>
+      <li>Change the pixels a little in that direction, smooth the picture, shift it slightly, and repeat
+        600 times.</li>
+    </ol>
+    <p>Picture 3, the network's picture, raises the network's raw score for that answer. Picture 4, its
+      surest picture, raises the final percentage instead. To push a percentage up, the network can also push every
+      <i>other</i> answer down, so those pictures show what makes it sure it is <i>not</i> something else.
+      Compare them:</p>
+    <div class="compare">
+      <figure><img class="dream" src="static/assets/dreams/elliptical-0.png" alt=""><figcaption>elliptical · 3</figcaption></figure>
+      <figure><img class="dream" src="static/assets/dreams/elliptical-sure.png" alt=""><figcaption>elliptical · 4 (surest)</figcaption></figure>
+      <figure><img class="dream" src="static/assets/dreams/spiral-0.png" alt=""><figcaption>spiral · 3</figcaption></figure>
+      <figure><img class="dream" src="static/assets/dreams/spiral-sure.png" alt=""><figcaption>spiral · 4 (surest)</figcaption></figure>
+      <figure><img class="dream" src="static/assets/dreams/ring-0.png" alt=""><figcaption>ring · 3</figcaption></figure>
+      <figure><img class="dream" src="static/assets/dreams/ring-sure.png" alt=""><figcaption>ring · 4 (surest)</figcaption></figure>
+    </div>
+    <p>Without the smoothing and shifting, you get speckly noise that the network loves but no person would
+      recognise. Networks can be fooled by patterns we can't even see.</p>
+  </section>
+
+  <section class="box" aria-label="Feeding the pictures back in">
+    <h2>Feeding the pictures back in</h2>
+    <p>Does the network really believe its own pictures? We gave each one back to it. Here is everything it
+      said, for picture 3 (the network's picture) and picture 4 (its surest).</p>
+    <div class="cards" id="results"><p>Loading…</p></div>
+  </section>
+
+  <footer>
+    Galaxy photos: ESA/Euclid/Euclid Consortium/NASA, Euclid DR1. Cat doodles that taught the network:
+    Google's <a href="https://quickdraw.withgoogle.com/data">Quick, Draw!</a> dataset (CC BY 4.0).
+    Made by the University of Portsmouth Institute of Cosmology and Gravitation.
+  </footer>
+</main>
+<script type="module">
+// The results come from dreams.json, written with the pictures by galaxy_brain/dreams.py,
+// so they always match the pictures shown.
+const NAMES = { elliptical: "Elliptical", spiral: "Spiral", edge_on: "Edge-on", ring: "Ring", cat: "Cat", other: "???" };
+const data = await fetch("static/assets/dreams/dreams.json").then((r) => r.json());
+const grid = document.getElementById("results");
+grid.replaceChildren();
+for (const cls of data.classes) {
+  const card = document.createElement("div");
+  card.className = "card";
+  card.innerHTML = `<h3>${NAMES[cls]}</h3>`;
+  for (const [n, label] of [["0", "3 · network's picture"], ["sure", "4 · network's surest"]]) {
+    const probs = data.results[cls][n], best = probs.indexOf(Math.max(...probs));
+    const rows = data.classes.map((c, i) => `<span class="${i === best ? "top" : ""}">${NAMES[c]}</span>`
+      + `<i style="width:${(100 * probs[i]).toFixed(1)}%"></i><span>${Math.round(100 * probs[i])}%</span>`).join("");
+    const row = document.createElement("div");
+    row.className = "result";
+    row.innerHTML = `<figure><img src="static/assets/dreams/${cls}-${n}.png" alt=""><figcaption>${label}</figcaption></figure><div class="bars">${rows}</div>`;
+    card.append(row);
+  }
+  grid.append(card);
+}
+</script>
+</body>
+</html>

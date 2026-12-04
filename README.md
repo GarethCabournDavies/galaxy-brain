@@ -113,6 +113,10 @@ The model learns from four sources:
   and everyday objects for "???" (see `training_data/README.md`)
 - drawings collected on the `/collect` page
 
+Training into the default `model/` folder also remakes the website's "What does it look
+for?" pictures (`dreams.html`, made by `src/galaxy_brain/dreams.py` with activation
+maximisation), so they always match the shipped network.
+
 15% of the real drawings are held back, and training reports accuracy on them
 as well as on synthetic sketches. To add your own drawings:
 

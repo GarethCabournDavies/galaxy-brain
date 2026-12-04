@@ -6,6 +6,7 @@ ONNX Runtime Web, so no server is needed.
 
 Output (default ``site/``):
   index.html                 the play page in static mode
+  dreams.html                what the network looks for (activation maximisation)
   static/                    styles, scripts, logos and Euclid galaxy images
   static/data/meta.json      class names, display text and network wiring
   static/data/galaxy-images.json
@@ -38,6 +39,7 @@ def build(out, model_dir, n_demos, seed=0):
     shutil.copytree(WEB, out / "static", ignore=shutil.ignore_patterns("*.html", "README.md", "credits.json"))
     page = (WEB / "play.html").read_text()
     (out / "index.html").write_text(page.replace('data-mode="server"', 'data-mode="static"', 1))
+    shutil.copy(WEB / "dreams.html", out / "dreams.html")  # website-only "what does it look for?" page
     (out / "model").mkdir()
     shutil.copy(model_dir / "galaxy_brain.onnx", out / "model")
     data = out / "static" / "data"

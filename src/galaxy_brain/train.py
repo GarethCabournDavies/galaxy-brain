@@ -300,6 +300,11 @@ def main(argv=None):
     model, stats = train(args.epochs, args.synthetic_per_class, args.data, args.quickdraw, args.copies, args.seed, args.ambiguous)
     from .export import export
     export(model, args.out, extra=stats)
+    if args.out.resolve() == (ROOT / "model").resolve():
+        # The website's "what does it look for?" pictures must match the shipped model.
+        from .dreams import make
+        log.info("remaking the website's activation-maximisation pictures")
+        make(args.out)
 
 
 if __name__ == "__main__":
