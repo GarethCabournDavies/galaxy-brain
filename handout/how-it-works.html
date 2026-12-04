@@ -55,27 +55,27 @@ its way through. These are the network's real numbers, coloured from dark (0) to
 
 <div class="step"><img src="how-it-works/edges.png" alt="Eight edge-spotter maps">
 <div><b class="n">3. Edge spotters.</b> 8 tiny 3 × 3 patterns slide across the picture. Each
-one lights up wherever it matches: some on the ink, some on particular edges, one on the empty
-space.</div></div>
+one lights up wherever it matches: some on the ink, others on particular edges or the empty
+space around them.</div></div>
 
 <div class="step"><img src="how-it-works/shapes.png" alt="Sixteen shape-spotter maps">
 <div><b class="n">4. Shape spotters.</b> 16 more patterns look at the edge maps, at half the size,
 and combine edges into bigger features such as arms, centres and outlines.</div></div>
 
 <div class="step decide"><div class="bars">
-  <span>Elliptical</span><i style="width:7%"></i><span>7%</span>
+  <span>Elliptical</span><i style="width:3%"></i><span>3%</span>
 
-  <span><b>Spiral</b></span><i class="win" style="width:75%"></i><span><b>75%</b></span>
+  <span><b>Spiral</b></span><i class="win" style="width:86%"></i><span><b>86%</b></span>
 
-  <span>Edge-on</span><i style="width:5%"></i><span>5%</span>
+  <span>Edge-on</span><i style="width:2%"></i><span>2%</span>
 
-  <span>Ring</span><i style="width:5%"></i><span>5%</span>
+  <span>Ring</span><i style="width:4%"></i><span>4%</span>
 
-  <span>???</span><i style="width:6%"></i><span>6%</span>
+  <span>???</span><i style="width:5%"></i><span>5%</span>
 </div>
 <div><b class="n">5. Thinking and deciding.</b> 84 “thinking” neurons in four layers each add up
 their inputs, some counting for more, some against. The last layer gives a score for each answer,
-turned into percentages. Here: spiral, 75% sure. When no shape wins clearly, it says “???”.</div></div>
+turned into percentages. Here: spiral, 86% sure. When no shape wins clearly, it says “???”.</div></div>
 
 <div class="box"><b>Nobody programmed the patterns.</b> No one told the network what a spiral arm
 looks like. Every pattern and every connection strength was <b>learned</b> from examples (see over).

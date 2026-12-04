@@ -2,10 +2,13 @@
 
 Layers (all visualised by the display):
   input  1 x 28 x 28
-  conv1  8 x 28 x 28   (3x3, ReLU) -> max-pool -> 8 x 14 x 14
-  conv2 16 x 14 x 14   (3x3, ReLU) -> max-pool -> 16 x 7 x 7
-  dense 32 -> 24 -> 16 -> 12   (four "thinking" layers, ReLU)
+  conv1  8 x 28 x 28   (3x3, leaky ReLU) -> max-pool -> 8 x 14 x 14
+  conv2 16 x 14 x 14   (3x3, leaky ReLU) -> max-pool -> 16 x 7 x 7
+  dense 32 -> 24 -> 16 -> 12   (four "thinking" layers, leaky ReLU)
   output 6             (softmax over classes)
+
+Leaky ReLU lets a small signal through below zero, so a unit that stops firing
+still learns and comes back; with plain ReLU such units stay dark for good.
 """
 import torch
 from torch import nn
@@ -13,6 +16,10 @@ from torch import nn
 from .classes import CLASSES
 
 from .layers import DENSE_SIZES, LAYER_NAMES  # noqa: F401  (re-exported for export.py)
+
+
+def act(x):
+    return nn.functional.leaky_relu(x, 0.05)
 
 
 class GalaxyBrain(nn.Module):
@@ -27,12 +34,12 @@ class GalaxyBrain(nn.Module):
         self.dropout = nn.Dropout(0.3)
 
     def forward(self, x, return_all=False):
-        c1 = torch.relu(self.conv1(x))
-        c2 = torch.relu(self.conv2(self.pool(c1)))
+        c1 = act(self.conv1(x))
+        c2 = act(self.conv2(self.pool(c1)))
         h = self.pool(c2).flatten(1)
         dense = []
         for layer in self.dense:
-            h = torch.relu(layer(h))
+            h = act(layer(h))
             dense.append(h)
         logits = self.out(self.dropout(h))
         if return_all:
