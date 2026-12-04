@@ -156,11 +156,56 @@ function wires(from, to, alpha) {
 }
 
 // --- one frame of the forward-pass animation --------------------------------
+// Sounds, in the style of an old arcade game (square waves, no samples):
+// a quick upward "bloop" as each convolution feature map lights up, a short
+// blip for each thinking neuron as it fires (louder for stronger neurons,
+// higher for later layers), then a stepped "power-up" climb while the
+// answer's percentages grow. Browsers only allow sound after a tap or key
+// press on the page, or with Chromium's --autoplay-policy flag (kiosk.sh).
+let audio = null;
+function sound() {
+  try {
+    audio ||= new AudioContext();
+    if (audio.state === "suspended") audio.resume();
+    return audio;
+  } catch (e) { console.debug("no sound", e); return null; }
+}
+function tone(t0, freq, length, vol, slideTo = freq) {
+  // One square-wave note, optionally sliding in pitch.
+  const ac = audio, osc = ac.createOscillator(), gain = ac.createGain();
+  osc.type = "square";
+  osc.frequency.setValueAtTime(freq, t0);
+  if (slideTo !== freq) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + length);
+  gain.gain.setValueAtTime(vol, t0);
+  gain.gain.setValueAtTime(vol, t0 + length * 0.7);
+  gain.gain.linearRampToValueAtTime(0, t0 + length);
+  osc.connect(gain).connect(ac.destination);
+  osc.start(t0); osc.stop(t0 + length + 0.01);
+}
+function plink(freq, vol = 1) {
+  if (sound()) tone(audio.currentTime, freq, 0.035, 0.035 * vol);
+}
+function bloop(freq) {
+  if (sound()) tone(audio.currentTime, freq, 0.07, 0.03, freq * 2);
+}
+function rise(seconds) {
+  // Climbs the scale one note at a time, like a power-up.
+  if (!sound()) return;
+  const step = 0.07, n = Math.floor(seconds / step), t0 = audio.currentTime;
+  for (let i = 0; i < n; i++) tone(t0 + i * step, NOTES[Math.floor((i / n) * NOTES.length)], step * 0.9, 0.012 + 0.03 * (i / n));
+}
+// Pentatonic notes (C D E G A) over three octaves: every mix sounds pleasant.
+const NOTES = [0, 2, 4, 7, 9].flatMap((s) => [0, 12, 24].map((o) => 523.25 * 2 ** ((s + o - 12) / 12))).sort((a, b) => a - b);
+const quiet = (r) => r.demo || r.instant;  // demos and instant replays make no sound
+["pointerdown", "keydown"].forEach((ev) => addEventListener(ev, sound, { once: true }));
+
 function drawRun(now) {
   const r = run, t = now - r.start;
   let acc = 0;
   const p = PHASES.map(([, d]) => { const v = (t - acc) / d; acc += d; return Math.min(1, Math.max(0, v)); });
   const phase = p.findIndex((v) => v < 1);
+  // The answer's percentages build up with a rising "wooooo".
+  if (phase === 4 && !quiet(r) && !r.rose) { r.rose = true; rise(PHASES[4][1] / 1000); }
   const verdictT = t - acc;
 
   // Header
@@ -240,6 +285,13 @@ function drawRun(now) {
     r[key].forEach((fmap, i) => {
       const local = ease(p[k] * 1.6 - (i / r[key].length) * 0.6);
       const [x, y] = tilePos(grp, i);
+      // One bloop per feature map as it lights up, a little higher each time;
+      // shape spotters sit above edge spotters.
+      r.swished ||= new Set();
+      if (local > 0 && !quiet(r) && !r.swished.has(key + i)) {
+        r.swished.add(key + i);
+        bloop((k === 1 ? 220 : 440) * 2 ** (i / r[key].length));
+      }
       ctx.drawImage(mapImage(fmap, local), x, y, grp.s, grp.s);
       frame(x, y, grp.s, grp.s, local > 0 && local < 1);
     });
@@ -289,6 +341,13 @@ function drawRun(now) {
   r.dense.forEach((layer, l) => layer.forEach((a, i) => {
     const local = ease(sub(l) * 1.4 - (i / layer.length) * 0.4);
     const [x, y] = dPos[l][i], v = a * local;
+    r.plinked ||= new Set();
+    const id = l * 100 + i;
+    if (local > 0 && a > 0.15 && !quiet(r) && !r.plinked.has(id)) {
+      r.plinked.add(id);
+      const k = Math.floor(((l + i / layer.length) / r.dense.length) * NOTES.length);
+      plink(NOTES[Math.min(NOTES.length - 1, k)], Math.min(1, a));
+    }
     if (v > 0.05) { ctx.fillStyle = rgb(v, 0.35); ctx.beginPath(); ctx.arc(x, y, L.dense.r * (1 + 1.4 * v), 0, 7); ctx.fill(); }
     ctx.fillStyle = rgb(v); ctx.strokeStyle = "rgba(160,165,220,0.5)";
     ctx.beginPath(); ctx.arc(x, y, L.dense.r, 0, 7); ctx.fill(); ctx.stroke();
@@ -632,7 +691,7 @@ async function demo() {
 const startRun = (result, instant = false) => {
   // Instant runs skip straight to the end, with every layer already lit.
   const skip = instant ? PHASES.reduce((t, [, d]) => t + d, 0) : 0;
-  run = { ...result, demo: false, start: performance.now() - skip };
+  run = { ...result, demo: false, instant, start: performance.now() - skip };
 };
 const link = LOCAL ? { send: () => false } : connect("display", (msg) => {
   if (msg.type === "result") startRun(msg);

@@ -25,7 +25,7 @@ command -v unclutter >/dev/null && unclutter -idle 1 &
 kiosk() {  # kiosk <profile> <x> <path>
   while true; do
     "$BROWSER" --user-data-dir="$HOME/.config/galaxy-brain-$1" --kiosk --noerrdialogs \
-      --disable-infobars --disable-session-crashed-bubble --disable-pinch --overscroll-history-navigation=0 \
+      --disable-infobars --autoplay-policy=no-user-gesture-required --disable-session-crashed-bubble --disable-pinch --overscroll-history-navigation=0 \
       --check-for-update-interval=31536000 --window-position="$2,0" "$URL$3"
     sleep 2
   done
