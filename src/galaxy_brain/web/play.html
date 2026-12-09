@@ -17,7 +17,12 @@
   header p { margin: 0; color: var(--muted); flex: 1 1 260px; }
   header .logos { margin-left: auto; }
   .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  .side .pad { aspect-ratio: 1; touch-action: none; }
+  .side .pad { aspect-ratio: 1; touch-action: none; position: relative; }
+  /* Covers the drawing box until the network has loaded. */
+  .loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 24px; background: rgba(11, 13, 31, 0.85); border-radius: inherit; color: var(--accent);
+    font-family: var(--head-font); font-weight: 800; font-size: clamp(22px, 3vw, 34px); line-height: 1.2; }
+  .loading[hidden] { display: none; }
   .side .bar { justify-content: flex-start; }
   .side button { font-size: 20px; padding: 0.55em 1.3em; }
   .mode { display: flex; border: 2px solid var(--muted); border-radius: 999px; overflow: hidden; width: fit-content; }
@@ -120,7 +125,7 @@
   </section>
 
   <div class="side">
-    <div class="pad"><canvas id="pad"></canvas></div>
+    <div class="pad"><canvas id="pad"></canvas><div class="loading" id="loading">Loading the neural network…</div></div>
     <div class="bar">
       <button class="secondary" id="clear">Clear</button>
       <button class="secondary" id="undo">Undo</button>
@@ -207,7 +212,12 @@ getGalaxyImages().then((listing) => {
 });
 const pad = new Sketchpad($("pad"), { onStroke: arm });
 $("status").textContent = "Loading the neural network…";
-loadModel().then(() => ($("status").textContent = ""), (e) => ($("status").textContent = `Could not load the network: ${e.message}`));
+loadModel().then(() => {
+  $("status").textContent = "";
+  $("loading").hidden = true;
+}, (e) => {
+  $("status").textContent = $("loading").textContent = `Could not load the network: ${e.message}`;
+});
 
 // Visitors press Classify when they are ready.
 function arm() { $("done").disabled = false; }
