@@ -2,6 +2,9 @@
 
 **Draw a galaxy. Watch a brain think.**
 
+**Play it in your browser: <https://icg-innovation.github.io/galaxy-brain/>**
+· [What does Galaxy Brain look for?](https://icg-innovation.github.io/galaxy-brain/dreams.html)
+
 An interactive outreach exhibit. A visitor draws a galaxy shape on a
 touchscreen. A big TV then replays the neural network's forward pass in slow
 motion: the drawing is read pixel by pixel, the edge- and shape-detecting
@@ -129,6 +132,11 @@ as well as on synthetic sketches. To add your own drawings:
    ```bash
    .venv/bin/galaxy-brain-train          # writes model/galaxy_brain.onnx + meta.json
    ```
+   Runs vary by chance, so for a network to ship, train several and keep the
+   best: `.venv/bin/galaxy-brain-train --epochs 40 --runs 4`. It prints a table
+   of every run, exports the winner and keeps the rest in `data/runs/`. The
+   winner is picked on half the held-out real drawings and the table's
+   accuracies come from the other half.
    Collected drawings are re-augmented every epoch with rotation, flips,
    scaling and stroke thickness. Synthetic sketches stay in the mix so every
    class remains covered. Training drawings are also roughened (blur, gaps,

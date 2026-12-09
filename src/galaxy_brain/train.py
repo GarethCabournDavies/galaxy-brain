@@ -4,13 +4,19 @@ Real drawings come from three places: ``data/drawings/<class>/*.png``
 (written by the server's /collect page), ``training_data/traced/<class>/``
 (Euclid galaxies traced by scripts/trace_euclid.py) and Quick, Draw! doodles
 in ``data/quickdraw/`` (cats, and everyday objects as "other"); 25% of them
-are held back to measure accuracy on real drawings. Each epoch they are re-augmented with random
+are held back, the same ones whatever the seed. Half of those ("choosing")
+pick the best of several runs; the other half ("reporting") give the
+accuracy figures, which are then not flattered by the choice. Each epoch they are re-augmented with random
 rotation, flips, scaling and stroke thickness (galaxies have no "up"; cats only
 tilt a little), and roughened with blur, gaps and stray marks. Label smoothing
 keeps the network from being 100% sure of galaxies; cats get much less
 smoothing so a real cat can pass the 90% needed to announce one.
 
-Usage: galaxy-brain-train [--epochs N] [--synthetic-per-class N] [--out model/]
+With --runs N, N networks are trained from different random starts and only
+the one with the best choosing score is exported; the others are kept in
+data/runs/ for comparison.
+
+Usage: galaxy-brain-train [--epochs N] [--runs N] [--synthetic-per-class N] [--out model/]
 """
 import argparse
 import json
@@ -32,6 +38,12 @@ from .preprocess import to_grey, to_input
 log = logging.getLogger("galaxy_brain.train")
 ROOT = Path(__file__).resolve().parents[2]
 SMOOTHING, CAT_SMOOTHING = 0.15, 0.03
+# The held-out drawings are picked with this seed, not the training seed, so
+# every run is tested on the same drawings.
+SPLIT_SEED = 0
+# How much each class counts in a run's score. Ring has only a handful of real
+# drawings, and cats are a hidden extra, so they count for half.
+SCORE_WEIGHTS = {"elliptical": 1, "spiral": 1, "edge_on": 1, "ring": 0.5, "cat": 0.5, "other": 1}
 
 
 def augment(img, rng, label=None):
@@ -224,6 +236,39 @@ def make_dataset(rng, n_synth, pools, copies, ambiguous=None):
     return x, torch.tensor(ys), torch.tensor(ys2)
 
 
+def halves(pools):
+    """Split each held-out pool into a choosing half and a reporting half."""
+    choose = {idx: imgs[::2] for idx, imgs in pools.items()}
+    report = {idx: imgs[1::2] for idx, imgs in pools.items()}
+    return choose, report
+
+
+def per_class(model, pools):
+    """Accuracy on real drawings for each class that has any."""
+    model.eval()
+    out = {}
+    with torch.no_grad():
+        for idx, imgs in pools.items():
+            if imgs:
+                x, y = real_dataset({idx: imgs})
+                out[CLASSES[idx]] = (model(x).argmax(1) == y).float().mean().item()
+    return out
+
+
+def score(acc):
+    """Weighted mean of per-class accuracies (see SCORE_WEIGHTS)."""
+    w = {c: SCORE_WEIGHTS.get(c, 1) for c in acc}
+    return sum(w[c] * a for c, a in acc.items()) / sum(w.values())
+
+
+def load_real(data_dirs, quickdraw_dir):
+    """All real drawings, split into training, choosing and reporting pools."""
+    rng = np.random.default_rng(SPLIT_SEED)
+    real = merge(*(load_collected(d) for d in data_dirs), load_quickdraw(quickdraw_dir, rng))
+    real, held = split(real, rng)
+    return (real, *halves(held))
+
+
 def real_dataset(pools):
     xs, ys = [], []
     for idx, imgs in pools.items():
@@ -233,12 +278,10 @@ def real_dataset(pools):
     return torch.tensor(np.stack(xs))[:, None], torch.tensor(ys)
 
 
-def train(epochs, n_synth, data_dirs, quickdraw_dir, copies, seed, ambiguous_dir=None):
+def train(epochs, n_synth, real, real_val, copies, seed, ambiguous=None):
+    """Train one network from random start ``seed``; ``real_val`` is checked each epoch."""
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
-    real = merge(*(load_collected(d) for d in data_dirs), load_quickdraw(quickdraw_dir, rng))
-    real, real_val = split(real, rng)
-    ambiguous = load_ambiguous(ambiguous_dir) if ambiguous_dir else {}
     x_val, y_val, _ = make_dataset(np.random.default_rng(seed + 1), max(50, n_synth // 5), {}, 0)
     x_rval, y_rval = real_dataset(real_val) if any(real_val.values()) else (None, None)
     model = GalaxyBrain()
@@ -294,11 +337,34 @@ def main(argv=None):
     p.add_argument("--ambiguous", type=Path, default=ROOT / "training_data" / "ambiguous",
                    help="folders of drawings that fit two classes, named <a>+<b>, trained towards 50/50")
     p.add_argument("--out", type=Path, default=ROOT / "model")
-    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--seed", type=int, default=0, help="random start of the first run")
+    p.add_argument("--runs", type=int, default=1, help="networks to train; only the best is exported")
+    p.add_argument("--box-share", type=float, default=synth.BOX_SHARE,
+                   help="fraction of synthetic ??? sketches that are squares or rectangles")
+    p.add_argument("--runs-dir", type=Path, default=ROOT / "data" / "runs",
+                   help="where the runs that are not chosen are kept")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    model, stats = train(args.epochs, args.synthetic_per_class, args.data, args.quickdraw, args.copies, args.seed, args.ambiguous)
+    synth.BOX_SHARE = args.box_share
+    real, choose, report = load_real(args.data, args.quickdraw)
+    ambiguous = load_ambiguous(args.ambiguous) if args.ambiguous else {}
     from .export import export
+    results = []
+    for seed in range(args.seed, args.seed + args.runs):
+        log.info("run with seed %d of %d", seed - args.seed + 1, args.runs)
+        model, stats = train(args.epochs, args.synthetic_per_class, real, choose, args.copies, seed, ambiguous)
+        chose, rep = per_class(model, choose), per_class(model, report)
+        stats.update(seed=seed, choosing_score=round(score(chose), 4), report_accuracy={c: round(a, 4) for c, a in rep.items()})
+        results.append((score(chose), seed, model, stats))
+        if args.runs > 1:
+            export(model, args.runs_dir / f"seed-{seed}", extra=stats)
+    # Table of every run: choosing score, then reporting accuracy per class.
+    classes = list(results[0][3]["report_accuracy"])
+    log.info("seed  score  " + "  ".join(f"{c[:10]:>10}" for c in classes))
+    for sc, seed, _, st in sorted(results, key=lambda r: -r[0]):
+        log.info("%4d  %4.1f%%  " % (seed, 100 * sc) + "  ".join(f"{100 * st['report_accuracy'][c]:9.0f}%" for c in classes))
+    _, best_seed, model, stats = max(results, key=lambda r: r[0])
+    log.info("keeping seed %d", best_seed)
     export(model, args.out, extra=stats)
     if args.out.resolve() == (ROOT / "model").resolve():
         # The website's "what does it look for?" pictures must match the shipped model.

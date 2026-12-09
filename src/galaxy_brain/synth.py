@@ -12,6 +12,9 @@ from PIL import Image, ImageDraw
 from .classes import CLASSES
 
 CANVAS = 160
+# Fraction of synthetic "other" sketches that are squares or rectangles
+# (after the rude doodles); train.py's --box-share sets it.
+BOX_SHARE = 0.2
 
 
 def _densify(pts, n=40):
@@ -168,10 +171,38 @@ def _rude(rng):
     return [s - shift for s in [np.concatenate(shaft)] + balls]
 
 
+def _box(rng):
+    """A square or rectangle, the outline most often mistaken for an elliptical.
+    Corners stay sharp or only slightly rounded; the end may overshoot or fall
+    short of the start, as in a quick finger drawing."""
+    w = rng.uniform(0.25, 0.45)
+    h = w / rng.choice([1.0, rng.uniform(1.0, 1.3), rng.uniform(1.3, 2.5)])
+    round_ = rng.uniform(0, 0.15) * min(w, h) if rng.random() < 0.5 else 0.0
+    corners = [(w, h), (-w, h), (-w, -h), (w, -h)]
+    pts = []
+    for i, (cx, cy) in enumerate(corners):
+        if round_:
+            sx, sy = np.sign(cx), np.sign(cy)
+            pts.extend(_ellipse(rng, round_, round_, cx - sx * round_, cy - sy * round_,
+                                (i * math.pi / 2), math.pi / 2, 6))
+        else:
+            pts.append((cx, cy))
+    pts = np.asarray(pts, float)
+    start = np.array([pts[0]])
+    end = pts[0] + rng.uniform(-0.06, 0.06, 2)
+    strokes = [np.concatenate([start, pts[1:], [pts[0]], [end]])]
+    if rng.random() < 0.2:  # sometimes something drawn inside
+        strokes += _blob(rng, rng.uniform(0.03, 0.08)) if rng.random() < 0.5 else [_box(rng)[0] * rng.uniform(0.3, 0.6)]
+    return strokes
+
+
 def other(rng):
-    """Not one of the galaxy shapes: lumpy blobs, clumps, scribbles and rude doodles."""
+    """Not one of the galaxy shapes: lumpy blobs, clumps, scribbles, squares
+    and rectangles, and rude doodles."""
     if rng.random() < 0.15:
         return _rude(rng)
+    if rng.random() < BOX_SHARE:
+        return _box(rng)
     if rng.random() < 0.3:
         pts = np.cumsum(rng.normal(0, 0.08, (80, 2)), 0)
         k = np.ones(5) / 5
