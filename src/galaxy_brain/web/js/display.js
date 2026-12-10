@@ -157,12 +157,13 @@ function wires(from, to, alpha) {
 }
 
 // --- one frame of the forward-pass animation --------------------------------
-// Sounds (see sounds.js) play here on the Pi, whose kiosk browser may play
-// sound unprompted. With /display?sound=draw they are sent to the drawing
-// window instead, which visitors tap, so Chrome lets it play without anyone
-// clicking the TV window (needed on a Chromebook). Either way the timing comes
-// from this animation, so sound and pictures stay together.
-const SOUND_HERE = LOCAL || new URLSearchParams(location.search).get("sound") !== "draw";
+// Sounds (see sounds.js) are sent to the drawing window, which visitors tap,
+// so browsers let it play them without anyone clicking the TV (Chrome keeps a
+// page silent until it is clicked). Both windows run on the same machine, so
+// they come out of the same speaker. The timing comes from this animation,
+// so sound and pictures stay together. /display?sound=here plays them on the
+// TV instead, and the one-window play page always plays them itself.
+const SOUND_HERE = LOCAL || new URLSearchParams(location.search).get("sound") === "here";
 function cue(kind, ...args) {
   if (SOUND_HERE) play(kind, ...args);
   else link.send({ type: "sound", kind, args });

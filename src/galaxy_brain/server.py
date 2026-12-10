@@ -368,7 +368,7 @@ def create_app(model_dir, collect_dir=None, visitor_log=None, label_dir=None, la
                 elif msg.get("type") == "clear" and role == "draw":
                     await hub.clear_screen()  # staff menu: remove rude drawings from the display
                 elif msg.get("type") == "sound" and role == "display":
-                    # /display?sound=draw: the drawing window plays the display's sounds.
+                    # The drawing window plays the display's sounds (see display.js).
                     kind, args = msg.get("kind"), msg.get("args")
                     if kind in SOUND_KINDS and isinstance(args, list) and all(isinstance(a, (int, float)) for a in args[:3]):
                         await hub.send("draw", {"type": "sound", "kind": kind, "args": args[:3]})
