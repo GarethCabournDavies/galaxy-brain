@@ -1,5 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Galaxy Brain kiosk
-Exec=/home/pi/galaxy-brain/deploy/kiosk.sh
-X-GNOME-Autostart-enabled=true

@@ -27,7 +27,7 @@ Printable handouts live in `handout/`. `galaxy-cards.pdf` has two A4 pages
 of A6 cards: page 1 is the four shape cards (print a few sets for the stand),
 page 2 is four copies of the take-away explainer card (print as many as
 needed). `drawings-sign.pdf` is an A4 sign for the stand saying visitor
-drawings are kept (see docs/pi-setup.md). `galaxy-zoo.pdf` is a two-page A5 explainer about Galaxy Zoo, Euclid
+drawings are kept (see docs/setup.md). `galaxy-zoo.pdf` is a two-page A5 explainer about Galaxy Zoo, Euclid
 and Portsmouth (print double-sided). `how-it-works.pdf` is a two-page A5 explainer of
 how the network works and learned, for interested visitors (print double-sided). `rse-poster.pdf` is an A1 landscape poster (draft: the CAST and disaster-response
 panels are placeholders) on how the ICG research software engineers apply the same
@@ -39,24 +39,24 @@ galaxy shape.
 ## How it works
 
 ```
-touchscreen ──draw──► server (Raspberry Pi) ──activations──► TV display
+touchscreen ──draw──► server (laptop) ──activations──► TV display
   /                   preprocess → ONNX model              /display
                       ◄────────── "done" (unlocks touchscreen) ─┘
 ```
 
-The tablet and TV are ordinary web pages (plain HTML and JavaScript, no
-framework): the tablet draws on an HTML canvas, and the TV draws the whole
+The drawing page and TV are ordinary web pages (plain HTML and JavaScript, no
+framework): the drawing page draws on an HTML canvas, and the TV draws the whole
 animation itself on another canvas. Both stay connected to a small Python
-server on the Pi (or Chromebook) over a WebSocket, so the server can push
+server on the same laptop over a WebSocket, so the server can push
 messages to either page at any time.
 
 When a visitor presses Send:
 
-1. The tablet sends the drawing to the server as a PNG.
+1. The drawing page sends the drawing to the server as a PNG.
 2. The server crops it to the ink, pads it to a square and shrinks it to
    28×28 pixels.
 3. The server runs the network on the CPU with ONNX Runtime, which takes a few
-   milliseconds even on a Pi.
+   milliseconds even on a modest laptop.
 4. It sends the TV what every layer produced, not just the answer, and the TV
    animates those real values layer by layer.
 
@@ -69,13 +69,13 @@ convolutional filter, is trained from scratch on this project's data; nothing
 is pretrained or downloaded. The "edge spotters" and "shape spotters" on the
 TV are whatever patterns training found useful. Training (see
 [Training](#training)) runs on a laptop in minutes and exports
-`model/galaxy_brain.onnx`, a file of about 114 KB committed to git, so the Pi
+`model/galaxy_brain.onnx`, a file of about 114 KB committed to git, so the stand
 gets a new model with `git pull` and needs ONNX Runtime but not PyTorch.
 
 - **Server** (`src/galaxy_brain/server.py`): a FastAPI app that serves the
   pages and runs the model with ONNX Runtime. All pages talk over one
-  WebSocket (`/ws`). Drawings from several tablets queue and play in turn; a
-  tablet stays locked while its drawing animates, and unlocks when the display
+  WebSocket (`/ws`). Drawings queue and play in turn; the
+  drawing page stays locked while its drawing animates, and unlocks when the display
   reports it has finished, or after 25 s. It also saves visitor drawings and
   serves the `/label` sorting page.
 - **Model** (`src/galaxy_brain/model.py`): a deliberately tiny CNN whose every
@@ -142,8 +142,8 @@ as well as on synthetic sketches. To add your own drawings:
    class remains covered. Training drawings are also roughened (blur, gaps,
    stray marks) and the loss uses label smoothing, so the network hedges
    on messy drawings instead of being confidently wrong.
-4. Commit `model/`, pull it onto the Pi, and rerun the "Publish web
-   version" workflow to update the website. The Pi never needs PyTorch.
+4. Commit `model/`, pull it onto the stand laptop, and rerun the "Publish web
+   version" workflow to update the website. The stand never needs PyTorch.
 
 The reported accuracy is measured on held-out *synthetic* sketches. Before
 trusting the model at an event, check it against drawings from people who
@@ -166,16 +166,12 @@ python3 -m http.server -d site 8124               # preview at http://127.0.0.1:
 when run by hand from the Actions tab. It needs Pages enabled, with "GitHub
 Actions" as the source. On a private repository that needs a paid GitHub plan.
 
-## Raspberry Pi deployment
+## Setting up the stand
 
-Hardware: a Pi 5 driving two HDMI outputs, with a USB-HID touchscreen and a
-TV. Extra tablets can join over Wi-Fi as more drawing screens; their drawings
-queue for the TV. Full step-by-step stand setup, event checklist and
-troubleshooting:
-**[docs/pi-setup.md](docs/pi-setup.md)**.
-
-The same two-window setup also runs on a Chromebook, with the server in its
-Linux environment: **[docs/chromebook-setup.md](docs/chromebook-setup.md)**.
+Use a laptop with a touchscreen, such as a Chromebook, plugged into a TV:
+visitors draw on the laptop's screen and the network plays on the TV.
+Step-by-step setup, staff menu, visitor drawings and troubleshooting:
+**[docs/setup.md](docs/setup.md)**.
 
 ## Options
 

@@ -5,8 +5,7 @@
 // "power-up" climb while the answer's percentages grow.
 //
 // Browsers only allow sound after the page has been tapped, clicked or typed
-// in (or with Chromium's --autoplay-policy flag, see deploy/kiosk.sh), so the
-// first such event on the page switches sound on.
+// in, so the first such event on the page switches sound on.
 let audio = null;
 function ready() {
   try {

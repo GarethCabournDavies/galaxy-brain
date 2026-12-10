@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Draw a galaxy, watch a neural network think: an interactive outreach exhibit"
 requires-python = ">=3.9"
 license = "GPL-3.0-or-later"
-# Runtime deps only: enough to serve the exhibit on a Raspberry Pi.
+# Runtime deps only: enough to serve the exhibit on the stand laptop.
 dependencies = [
   "numpy>=1.24",
   "pillow>=10",

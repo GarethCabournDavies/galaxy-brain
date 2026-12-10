@@ -1,16 +1,17 @@
-# Running Galaxy Brain on a Chromebook
+# Setting up the Galaxy Brain stand
 
-A Chromebook can run the two-window exhibit: the drawing page on its own
-touchscreen, and the network animation on a TV plugged into it. The server
-runs in the Chromebook's built-in Linux environment.
+The stand is one laptop with a touchscreen: visitors draw on the laptop's
+screen, and the network animation plays on a TV plugged into it. These steps
+use a Chromebook, where the server runs in its built-in Linux environment;
+any other laptop with a touchscreen works the same way (see "Other laptops"
+below).
 
 If you only need one screen, use the website instead; it needs no setup:
 https://icg-innovation.github.io/galaxy-brain/
 
 ## 1. What you need
 
-- A Chromebook with a touchscreen (or a separate tablet to draw on, see
-  step 6).
+- A laptop with a touchscreen, such as a Chromebook.
 - A TV or monitor and an HDMI or USB-C to HDMI cable (optional).
 - Internet access for the first setup only.
 
@@ -45,7 +46,7 @@ git clone https://github.com/icg-innovation/galaxy-brain.git ~/galaxy-brain
 ```
 
 ```bash
-cd ~/galaxy-brain && python3 -m venv .venv && .venv/bin/pip install -r requirements-pi.txt
+cd ~/galaxy-brain && python3 -m venv .venv && .venv/bin/pip install -e .
 ```
 
 `python3 -m venv` is part of Python, so uv and virtualenv are not needed.
@@ -92,27 +93,10 @@ To stop visitors using the keyboard and trackpad:
   folded; hide the mouse out of reach. This depends on the device and
   ChromeOS version, so check it before the event.
 
-If neither works, use the Chromebook only as the server and TV screen, out
-of visitors' reach, and let them draw on a tablet over Wi-Fi:
-
-1. Start the server with `--host 0.0.0.0`:
-
-   ```bash
-   cd ~/galaxy-brain && .venv/bin/galaxy-brain --host 0.0.0.0 --port 8000
-   ```
-
-2. In **Settings → About ChromeOS → Developers → Linux development
-   environment → Port forwarding**, add port 8000 (TCP) and turn it on.
-3. Find the Chromebook's IP address in **Settings → Network** (tap the
-   connected network).
-4. On the tablet, on the same Wi-Fi, open `http://<chromebook-ip>:8000/`.
-   Lock it as described in "Tablet sessions" in [pi-setup.md](pi-setup.md).
-
 Then lock the drawing page: tap the Galaxy Brain logo or the
 "Draw a galaxy!" heading and choose **Start kiosk**. The page
 stays full screen and asks before leaving. **End session** in the same menu
-turns this off. See "Tablet sessions" in [pi-setup.md](pi-setup.md) for the
-details.
+turns this off. See "The staff menu" below for the details.
 
 The arrow keys step through the network stages on the TV window; with the
 keyboard covered, use the step buttons on the touchscreen instead.
@@ -121,12 +105,81 @@ Stop the Chromebook sleeping during the event: **Settings → System
 preferences → Power** (or **Settings → Device → Power**) → "When idle" →
 **Keep display on**, and keep it plugged in.
 
+## Other laptops
+
+Any Windows, Mac or Linux laptop with a touchscreen can run the stand. Install
+Python 3.9 or newer and git, then follow steps 4 and 5 in a terminal
+(on Windows the commands use `.venv\Scripts\` instead of `.venv/bin/`).
+Use Chrome or Edge for the two windows, and turn off screen sleep in the
+laptop's power settings.
+
+## The staff menu: start, lock, end
+
+The drawing page has a **staff menu**: tap the Galaxy Brain logo or the
+"Draw a galaxy!" heading at the top. It has:
+
+- **Start kiosk:** full screen, and stays full screen (if someone swipes out,
+  the next tap brings it back). The back gesture is blocked, and the browser
+  asks before leaving the page. The setting is remembered, so a reloaded page
+  stays in kiosk mode.
+- **End session:** leaves full screen and turns all of that off.
+- **Clear screen and history:** for rude drawings. Straight away removes the
+  drawing on the TV, the "Previously classified" drawings and the drawing on
+  this screen. Drawings waiting in the queue still play. Saved drawings are
+  not deleted.
+- **Reload page:** reloads without the "leave this page?" question.
+
+**Show me an example** plays an example drawing on the TV straight away,
+instead of waiting for the idle demo. It is ignored while a visitor's drawing
+is playing.
+
+After an answer, step buttons (Pixels, Edges, Shapes, Thinking, Deciding,
+Answer) highlight and explain each stage of the network on the TV.
+
+## Visitor drawings: saving and sorting them
+
+The network learns best from real visitors' drawings, so every drawing sent is
+saved as `data/visitor_log/<time>_<what the network said>.png` (a few
+kilobytes each). Copy them off and clear the folder every so often.
+
+1. **Put up the sign.** Print `handout/drawings-sign.pdf` and display it on the
+   stand. Check with your institution's data protection guidance first; the
+   sign says only the drawing is kept.
+2. **If someone asks for their drawing to be deleted,** it is the newest file:
+
+   ```bash
+   ls -t ~/galaxy-brain/data/visitor_log | head -3
+   ```
+
+   ```bash
+   rm ~/galaxy-brain/data/visitor_log/<file name>
+   ```
+
+3. **To stop saving drawings,** start the server with `--no-log-visitors`.
+4. **Copy the drawings to the training computer.** On a Chromebook, open the
+   Files app, go to **Linux files → galaxy-brain → data**, and copy
+   `visitor_log` to a USB stick or Google Drive. Put it in `data/` on the
+   training computer, then delete it from the stand.
+5. **Sort them.** On the training computer, start the server and open
+   `http://localhost:8000/label`. For each drawing, pick what the visitor was
+   trying to draw (keys 1–7 work too, U undoes). Drawings move into
+   `data/visitor_drawings/<class>/`; "Not sure / scribble" goes to
+   `_unclear/` and is not used. The page shows what the network said at the
+   time and, if the visitor pressed **Wrong answer?**, what they said they
+   drew. Nothing is used for training until someone sorts it here.
+6. **Retrain** (see the README). Training reads `data/visitor_drawings/`
+   automatically. Visitor drawings are never committed to git.
+
+To collect drawings of a chosen shape on purpose, start the server with
+`--collect` and use the `/collect` page; they are saved under
+`data/drawings/<class>/`.
+
 ## Updating
 
 With the server stopped:
 
 ```bash
-cd ~/galaxy-brain && git pull && .venv/bin/pip install -r requirements-pi.txt
+cd ~/galaxy-brain && git pull && .venv/bin/pip install -e .
 ```
 
 Then start it again as in step 5 and reload both windows.
@@ -137,6 +190,9 @@ Then start it again as in step 5 and reload both windows.
   running; try `http://penguin.linux.test:8000/`.
 - **Nothing happens on the TV after Send!:** reload the display window, then
   the drawing page, and send again.
+- **Stuck screen:** stop the server with Ctrl+C and start it again; the
+  pages reconnect by themselves.
+- **Clean the touchscreen** regularly. Smudges cause stray strokes.
 - **The TV shows the same as the Chromebook:** turn off mirroring in
   **Settings → Device → Displays**. If the Chromebook is folded into tablet
   mode, ChromeOS forces mirroring; see step 6.

@@ -191,7 +191,7 @@ def create_app(model_dir, collect_dir=None, visitor_log=None, label_dir=None, la
     @app.middleware("http")
     async def revalidate(request, call_next):
         # Browsers must re-check pages and scripts on every load, so a
-        # `git pull` and restart on the Pi takes effect without clearing caches.
+        # `git pull` and restart on the stand takes effect without clearing caches.
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-cache"
         return response
