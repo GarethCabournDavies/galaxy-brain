@@ -62,8 +62,10 @@ cd ~/galaxy-brain && python3 -m venv .venv && .venv/bin/pip install -r requireme
    open; Ctrl+C stops the server.
 2. Plug in the TV. In **Settings → Device → Displays**, make sure "Mirror
    built-in display" is **off**, so the TV is a second screen.
-3. Open a Chrome window at `http://localhost:8000/display`, drag it onto the
-   TV, and press the full-screen key (□ with arrows, above 5 and 6) or F4.
+3. Open a Chrome window at `http://localhost:8000/display?sound=draw`, drag
+   it onto the TV, and press the full-screen key (□ with arrows, above 5 and
+   6) or F4. `?sound=draw` makes the drawing window play the sounds: Chrome
+   only plays sound in a window someone has tapped, and visitors tap that one.
 4. Open another Chrome window (Ctrl+N) at `http://localhost:8000/` on the
    Chromebook's own screen and make it full screen too.
 
@@ -140,3 +142,10 @@ Then start it again as in step 5 and reload both windows.
 - **The TV shows the same as the Chromebook:** turn off mirroring in
   **Settings → Device → Displays**. If the Chromebook is folded into tablet
   mode, ChromeOS forces mirroring; see step 6.
+- **`git pull` fails with `gnutls_handshake() failed` or `SSL_ERROR_SYSCALL`:**
+  the Chromebook is usually not really online. Open any website in Chrome; if
+  the Wi-Fi shows a sign-in or "accept terms" page, complete it, then pull
+  again.
+- **No sound:** plugging in a TV sends all sound to it; pick the output under
+  the clock menu's volume slider (**›**). Check the TV window's address ends
+  in `?sound=draw`. Sound starts after the first tap on the drawing window.

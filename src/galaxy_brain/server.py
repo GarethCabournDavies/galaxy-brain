@@ -70,6 +70,9 @@ class Classifier:
         }
 
 
+SOUND_KINDS = {"plink", "bloop", "rise"}  # see web/js/sounds.js
+
+
 class Hub:
     """Connected pages, and a first-come-first-served queue of drawings.
 
@@ -364,6 +367,11 @@ def create_app(model_dir, collect_dir=None, visitor_log=None, label_dir=None, la
                     await hub.send("display", {"type": "demo"})  # staff menu: play a demo now
                 elif msg.get("type") == "clear" and role == "draw":
                     await hub.clear_screen()  # staff menu: remove rude drawings from the display
+                elif msg.get("type") == "sound" and role == "display":
+                    # /display?sound=draw: the drawing window plays the display's sounds.
+                    kind, args = msg.get("kind"), msg.get("args")
+                    if kind in SOUND_KINDS and isinstance(args, list) and all(isinstance(a, (int, float)) for a in args[:3]):
+                        await hub.send("draw", {"type": "sound", "kind": kind, "args": args[:3]})
                 elif msg.get("type") == "done" and role == "display":
                     await hub.finish()
         except WebSocketDisconnect:

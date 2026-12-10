@@ -3,6 +3,7 @@
 // then shows the class probabilities and a verdict card.
 import { connect } from "./sketchpad.js";
 import { getDemo, getGalaxyImages, getMeta } from "./source.js";
+import { NOTES, play } from "./sounds.js";
 
 // On the exhibit's /display page results arrive over the WebSocket. On the
 // one-window play page (<canvas data-link="local">) the page calls
@@ -156,48 +157,17 @@ function wires(from, to, alpha) {
 }
 
 // --- one frame of the forward-pass animation --------------------------------
-// Sounds, in the style of an old arcade game (square waves, no samples):
-// a quick upward "bloop" as each convolution feature map lights up, a short
-// blip for each thinking neuron as it fires (louder for stronger neurons,
-// higher for later layers), then a stepped "power-up" climb while the
-// answer's percentages grow. Browsers only allow sound after a tap or key
-// press on the page, or with Chromium's --autoplay-policy flag (kiosk.sh).
-let audio = null;
-function sound() {
-  try {
-    audio ||= new AudioContext();
-    if (audio.state === "suspended") audio.resume();
-    return audio;
-  } catch (e) { console.debug("no sound", e); return null; }
+// Sounds (see sounds.js) play here on the Pi, whose kiosk browser may play
+// sound unprompted. With /display?sound=draw they are sent to the drawing
+// window instead, which visitors tap, so Chrome lets it play without anyone
+// clicking the TV window (needed on a Chromebook). Either way the timing comes
+// from this animation, so sound and pictures stay together.
+const SOUND_HERE = LOCAL || new URLSearchParams(location.search).get("sound") !== "draw";
+function cue(kind, ...args) {
+  if (SOUND_HERE) play(kind, ...args);
+  else link.send({ type: "sound", kind, args });
 }
-function tone(t0, freq, length, vol, slideTo = freq) {
-  // One square-wave note, optionally sliding in pitch.
-  const ac = audio, osc = ac.createOscillator(), gain = ac.createGain();
-  osc.type = "square";
-  osc.frequency.setValueAtTime(freq, t0);
-  if (slideTo !== freq) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + length);
-  gain.gain.setValueAtTime(vol, t0);
-  gain.gain.setValueAtTime(vol, t0 + length * 0.7);
-  gain.gain.linearRampToValueAtTime(0, t0 + length);
-  osc.connect(gain).connect(ac.destination);
-  osc.start(t0); osc.stop(t0 + length + 0.01);
-}
-function plink(freq, vol = 1) {
-  if (sound()) tone(audio.currentTime, freq, 0.035, 0.035 * vol);
-}
-function bloop(freq) {
-  if (sound()) tone(audio.currentTime, freq, 0.07, 0.03, freq * 2);
-}
-function rise(seconds) {
-  // Climbs the scale one note at a time, like a power-up.
-  if (!sound()) return;
-  const step = 0.07, n = Math.floor(seconds / step), t0 = audio.currentTime;
-  for (let i = 0; i < n; i++) tone(t0 + i * step, NOTES[Math.floor((i / n) * NOTES.length)], step * 0.9, 0.012 + 0.03 * (i / n));
-}
-// Pentatonic notes (C D E G A) over three octaves: every mix sounds pleasant.
-const NOTES = [0, 2, 4, 7, 9].flatMap((s) => [0, 12, 24].map((o) => 523.25 * 2 ** ((s + o - 12) / 12))).sort((a, b) => a - b);
 const quiet = (r) => r.demo || r.instant;  // demos and instant replays make no sound
-["pointerdown", "keydown"].forEach((ev) => addEventListener(ev, sound, { once: true }));
 
 function drawRun(now) {
   const r = run, t = now - r.start;
@@ -205,7 +175,7 @@ function drawRun(now) {
   const p = PHASES.map(([, d]) => { const v = (t - acc) / d; acc += d; return Math.min(1, Math.max(0, v)); });
   const phase = p.findIndex((v) => v < 1);
   // The answer's percentages build up with a rising "wooooo".
-  if (phase === 4 && !quiet(r) && !r.rose) { r.rose = true; rise(PHASES[4][1] / 1000); }
+  if (phase === 4 && !quiet(r) && !r.rose) { r.rose = true; cue("rise", PHASES[4][1] / 1000); }
   const verdictT = t - acc;
 
   // Header
@@ -283,14 +253,15 @@ function drawRun(now) {
   // Feature-map tiles light up one after another
   for (const [key, grp, k] of [["conv1", L.conv1, 1], ["conv2", L.conv2, 2]]) {
     r[key].forEach((fmap, i) => {
-      const local = ease(p[k] * 1.6 - (i / r[key].length) * 0.6);
+      // Tiles light one after another across the whole stage, each over a sixth of it.
+      const local = ease(p[k] * 6 - (i / r[key].length) * 5);
       const [x, y] = tilePos(grp, i);
       // One bloop per feature map as it lights up, a little higher each time;
       // shape spotters sit above edge spotters.
       r.swished ||= new Set();
-      if (local > 0 && !quiet(r) && !r.swished.has(key + i)) {
+      if (local >= 0.5 && !quiet(r) && !r.swished.has(key + i)) {  // sound once it visibly lights
         r.swished.add(key + i);
-        bloop((k === 1 ? 220 : 440) * 2 ** (i / r[key].length));
+        cue("bloop", (k === 1 ? 220 : 440) * 2 ** (i / r[key].length));
       }
       ctx.drawImage(mapImage(fmap, local), x, y, grp.s, grp.s);
       frame(x, y, grp.s, grp.s, local > 0 && local < 1);
@@ -339,14 +310,15 @@ function drawRun(now) {
   flowLines.forEach((edges, l) => signals(edges.filter((e) => e[4] > 0), l + 1 < nCols ? sub(l + 1) : p[4], 2));
 
   r.dense.forEach((layer, l) => layer.forEach((a, i) => {
-    const local = ease(sub(l) * 1.4 - (i / layer.length) * 0.4);
+    // Neurons light one after another across the layer's whole turn.
+    const local = ease(sub(l) * 6 - (i / layer.length) * 5);
     const [x, y] = dPos[l][i], v = a * local;
     r.plinked ||= new Set();
     const id = l * 100 + i;
-    if (local > 0 && a > 0.15 && !quiet(r) && !r.plinked.has(id)) {
+    if (local >= 0.5 && a > 0.15 && !quiet(r) && !r.plinked.has(id)) {
       r.plinked.add(id);
       const k = Math.floor(((l + i / layer.length) / r.dense.length) * NOTES.length);
-      plink(NOTES[Math.min(NOTES.length - 1, k)], Math.min(1, a));
+      cue("plink", NOTES[Math.min(NOTES.length - 1, k)], Math.min(1, a));
     }
     if (v > 0.05) { ctx.fillStyle = rgb(v, 0.35); ctx.beginPath(); ctx.arc(x, y, L.dense.r * (1 + 1.4 * v), 0, 7); ctx.fill(); }
     ctx.fillStyle = rgb(v); ctx.strokeStyle = "rgba(160,165,220,0.5)";

@@ -74,6 +74,8 @@
     .shape p { font-size: 13px; }
     .screen-wrap { display: none; }
     .play.result .screen-wrap { display: flex; flex-direction: column; gap: 12px; }
+    /* Full width here: the screen has no content of its own to size it. */
+    .play.result .screen-col { align-self: stretch; }
     .play.result .side { display: none; }
     .again { display: block; align-self: center; }
   }

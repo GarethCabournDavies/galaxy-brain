@@ -63,6 +63,7 @@
 </div>
 <script type="module">
 import { Sketchpad, connect } from "./static/js/sketchpad.js";
+import { play } from "./static/js/sounds.js";
 
 const IDLE_CLEAR_MS = 120000;  // wipe an abandoned drawing
 const $ = (id) => document.getElementById(id);
@@ -78,7 +79,9 @@ function lock(title, note) {
 // The server says when this tablet's drawing is playing, how many drawings
 // are ahead of it in the queue, and when to unlock for the next visitor.
 const link = connect("draw", (msg) => {
-  if (msg.type === "queue") {
+  if (msg.type === "sound") {
+    play(msg.kind, ...msg.args);  // the TV's sounds, when it runs as /display?sound=draw
+  } else if (msg.type === "queue") {
     lock("⏳ You're in the queue", msg.ahead === 1 ? "1 drawing before yours: watch the big screen!"
       : `${msg.ahead} drawings before yours: watch the big screen!`);
   } else if (msg.type === "state" && msg.busy) {
