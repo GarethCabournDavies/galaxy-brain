@@ -116,6 +116,11 @@ def barred_spiral(rng, style=None):
 
 
 def edge_on(rng):
+    if rng.random() < 0.15:
+        # Just a line: the simplest edge-on drawing, sometimes slightly bowed.
+        half, bow = rng.uniform(0.3, 0.5), rng.uniform(-0.04, 0.04)
+        t = np.linspace(-1, 1, 24)
+        return [np.stack([half * t, bow * (1 - t ** 2)], 1)]
     if rng.random() < 0.4:
         # The quick way many visitors draw it: a straight line for the disk
         # with a circle for the bulge, the line either crossing the circle or
