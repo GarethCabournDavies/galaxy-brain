@@ -625,12 +625,23 @@ function loop(now) {
   // The kiosk adds a "previously classified" panel: a column on the left in
   // portrait, a row along the bottom in landscape.
   const cw = canvas.clientWidth, ch = canvas.clientHeight;
+  // A hidden canvas (the phone play page while drawing) is not drawn, so the
+  // drawing pad gets the phone's full attention.
+  if (!cw || !ch) {
+    requestAnimationFrame(loop);
+    return;
+  }
   const tall = (w, h) => h > w * 1.05;
   L = tall(cw, ch) ? LAYOUTS.portrait : LAYOUTS.landscape;
   W = L.W; H = L.H;
   const [dx, dy] = LOCAL ? [0, 0] : L.portrait ? [HISTORY_COL, 0] : [0, HISTORY_ROW];
   const scale = Math.min(cw / (W + dx), ch / (H + dy));
-  canvas.width = cw * devicePixelRatio; canvas.height = ch * devicePixelRatio;
+  // Resizing the canvas clears it, so it is only resized when its size changes.
+  if (canvas.width !== Math.round(cw * devicePixelRatio) || canvas.height !== Math.round(ch * devicePixelRatio)) {
+    canvas.width = Math.round(cw * devicePixelRatio); canvas.height = Math.round(ch * devicePixelRatio);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(scale * devicePixelRatio, 0, 0, scale * devicePixelRatio,
     ((cw - (W + dx) * scale) / 2) * devicePixelRatio, ((ch - (H + dy) * scale) / 2) * devicePixelRatio);
   background(now, W + dx, H + dy);
